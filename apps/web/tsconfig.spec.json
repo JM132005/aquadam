@@ -6,6 +6,7 @@
   },
   "include": [
     "src/**/*.spec.ts",
+    "../../packages/consola/src/**/*.spec.ts",
     "src/**/*.d.ts",
     "../api/src/shared-kernel/domain/**/*.ts",
     "../api/src/shared-kernel/application/**/*.ts",

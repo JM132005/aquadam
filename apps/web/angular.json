@@ -61,6 +61,7 @@
           "builder": "@angular/build:karma",
           "options": {
             "tsConfig": "tsconfig.spec.json",
+            "include": ["**/*.spec.ts", "../../../packages/consola/src/**/*.spec.ts"],
             "inlineStyleLanguage": "scss",
             "styles": ["src/styles.scss"]
           }
