@@ -2,7 +2,7 @@ import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { io, type Socket } from 'socket.io-client';
 import type { EventoTiempoReal } from '@aquadam/contracts';
-import { environment } from '../../../environments/environment';
+import { CONFIG_CONSOLA } from '../../core/config';
 import { TiempoRealPort, type EstadoConexion } from '../../core/ports';
 
 /**
@@ -13,6 +13,7 @@ import { TiempoRealPort, type EstadoConexion } from '../../core/ports';
 @Injectable()
 export class SocketTiempoRealAdapter extends TiempoRealPort {
   private readonly zona = inject(NgZone);
+  private readonly url = inject(CONFIG_CONSOLA).tiempoRealUrl;
   private socket: Socket | null = null;
   private readonly sujeto = new Subject<EventoTiempoReal>();
   readonly eventos$ = this.sujeto.asObservable();
@@ -20,7 +21,7 @@ export class SocketTiempoRealAdapter extends TiempoRealPort {
 
   conectar(token: string): void {
     this.desconectar();
-    this.socket = io(environment.tiempoRealUrl, {
+    this.socket = io(this.url, {
       auth: { token },
       transports: ['websocket'],
       reconnectionDelay: 1000,

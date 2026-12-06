@@ -1,5 +1,5 @@
 import type { Provider } from '@angular/core';
-import { environment } from '../../environments/environment';
+import { CONFIG_CONSOLA, DATOS_DEMO_ACCESO, type ConfigConsola } from '../core/config';
 import {
   AlertasPort,
   AuditoriaPort,
@@ -15,14 +15,21 @@ import {
 import * as H from './http/http.adapters';
 import { SocketTiempoRealAdapter } from './http/socket-tiempo-real.adapter';
 import * as M from './mock/mock.adapters';
+import { CLAVE_DEMO, USUARIOS_DEMO } from './mock/mundo-simulado';
 
 /**
  * ÚNICO punto donde se decide qué adaptador implementa cada puerto (raíz de composición del cliente).
- * Cambiar de backend real a demo es cambiar `environment.adaptadores`, sin tocar un solo componente.
+ * Cambiar de backend real a demo es cambiar `config.adaptadores`, sin tocar un solo componente.
+ * Lo usan la web y el móvil (ADR-09); cada marco pasa la configuración de su propio ambiente.
  */
-export function proveerAdaptadores(): Provider[] {
-  if (environment.adaptadores === 'mock') {
+export function proveerConsola(config: ConfigConsola): Provider[] {
+  return [{ provide: CONFIG_CONSOLA, useValue: config }, ...proveerAdaptadores(config)];
+}
+
+export function proveerAdaptadores(config: Pick<ConfigConsola, 'adaptadores'>): Provider[] {
+  if (config.adaptadores === 'mock') {
     return [
+      { provide: DATOS_DEMO_ACCESO, useValue: { clave: CLAVE_DEMO, usuarios: USUARIOS_DEMO } },
       { provide: AuthPort, useClass: M.MockAuthAdapter },
       { provide: PublicoPort, useClass: M.MockPublicoAdapter },
       { provide: HidrologiaPort, useClass: M.MockHidrologiaAdapter },
