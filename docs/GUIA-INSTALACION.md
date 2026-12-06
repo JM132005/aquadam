@@ -51,21 +51,23 @@ Recorrido sugerido:
 
 ## 2.1 App móvil en el navegador, sin teléfono ni base de datos
 
-La app móvil (`apps/mobile`, Ionic 8 + Angular + Capacitor 8, ADR-08) también tiene modo demostración. Desde la raíz:
+La app móvil (`apps/mobile`, Ionic 8 + Angular + Capacitor 8, ADR-08) muestra **la misma consola que la web** (ADR-09: las pantallas vienen de `@aquadam/consola`) dentro de un marco Ionic, y también tiene modo demostración. Desde la raíz:
 
 ```powershell
 pnpm mobile:dev
 ```
 
-Abre http://localhost:8100 (`ionic serve` con la configuración `mock`). En Chrome pulse F12 y active la vista de dispositivo (Ctrl+Shift+M) para verla con tamaño de teléfono. Los datos son ficticios y los puertos del teléfono (GPS, cámara, push, almacenamiento seguro, red) son simulados; el semáforo se calcula con el dominio real de la API.
+Abre http://localhost:8100 (`ionic serve` con la configuración `mock`). En Chrome pulse F12 y active la vista de dispositivo (Ctrl+Shift+M) para verla con tamaño de teléfono. Los datos son ficticios y los puertos del teléfono (GPS, cámara, push, almacenamiento seguro, red) son simulados; las reglas de negocio se ejecutan con el dominio real de la API, igual que en la web demo.
 
-Recorrido del incremento M0:
-1. Inicio: semáforo de cada embalse con forma + texto (Río Claro en *Vigilancia*, Las Juntas en *Normal*), mapa y lista de zonas. Toque una zona para ver sus rutas de evacuación. Deslice hacia abajo para actualizar.
-2. **Acceso** → pruebe una contraseña incorrecta: aparece el mensaje del catálogo, sin decir si el correo existe.
-3. Toque **Rosa Mendoza** (ciudadana) o **Diego Chávez** (operador) para rellenar el formulario → **Iniciar sesión** → vuelve al inicio con la sesión activa. Contraseña demo: `AquaDam-demo-2026`.
-4. **Salir** cierra la sesión y vuelve al acceso.
+Recorrido del incremento M1 (lo mismo que hace la prueba `pnpm test:e2e:movil`):
+1. Inicio: el portal público de la web (semáforos, mapa de zonas y rutas de evacuación) en una columna.
+2. **Acceso del personal** → toque **Ing. Marco Vera** → **Iniciar sesión**. Contraseña demo: `AquaDam-demo-2026`.
+3. Arriba, la barra de alarmas: tóquela para ver la lista y reconocerlas. El botón ☰ abre el menú lateral, filtrado por el rol (el ingeniero no ve Usuarios ni Auditoría). El icono de luna/sol cambia a turno noche/día.
+4. Recorra las vistas del menú. En **Compuertas** → RC-CA2 → 15 % → justificación → **Solicitar maniobra** → **Simular**.
+5. Menú → **Cerrar sesión** → entre como **Ing. Lucía Paredes** → Compuertas → RC-CA2 → **Autorizar** → **Ejecutar** (el diálogo ocupa toda la pantalla) → **Ejecutar maniobra** → queda *Ejecutada*.
+6. Con **Andrea Salazar** (administradora) aparecen además Usuarios y Auditoría.
 
-Contra la API real (con la API en marcha, ver sección 3): `pnpm --filter @aquadam/mobile dev:api`. Hasta el incremento M1 la API no entrega el refresh token en el cuerpo (`X-Cliente: movil`, A1): la sesión dura lo que el access token y no se recupera al reabrir la app.
+Contra la API real (con la API en marcha, ver sección 3): `pnpm --filter @aquadam/mobile dev:api`. Hasta el incremento M2 la API no entrega el refresh token en el cuerpo (`X-Cliente: movil`, A1): la sesión dura lo que el access token y no se recupera al reabrir la app.
 
 La plataforma Android (`npx cap add android`, Android Studio) se agrega en el incremento M4; ver `docs/10-movil/plan-app-movil.md`.
 
@@ -172,9 +174,10 @@ Ejecute los comandos desde la raíz del proyecto salvo que se indique otra cosa.
 | 1 | Dominio y casos de uso (unitarias) | `pnpm test:domain` | 71 pruebas, 0 fallos | `apps/api/reports/junit-dominio.xml` |
 | 2 | Simulador | `pnpm --filter @aquadam/simulator test` | 3 pruebas OK | consola |
 | 3 | Web (unitarias) | `pnpm --filter @aquadam/web test:ci` | pruebas de sesión, modo demo y SHA-256 | `apps/web/coverage/` |
-| 3b | App móvil (unitarias: sesión, cola sin conexión, modo demo) | `pnpm mobile:test` | 20 pruebas, 0 fallos | `apps/mobile/coverage/` |
+| 3b | App móvil (unitarias: sesión en el teléfono, cola sin conexión) | `pnpm mobile:test` | 14 pruebas, 0 fallos | `apps/mobile/coverage/` |
 | 4 | E2E web (Chromium, Firefox, móvil) | `pnpm exec playwright install chromium firefox` (una vez) y luego `pnpm test:e2e` | 12 pruebas por navegador | `docs/evidencias/e2e/local/*.png` + `indice.jsonl`, informe en `tests/e2e-web/playwright-report/index.html` |
-| 5 | Arquitectura hexagonal (API y app móvil) | `pnpm arch:check` | "no dependency violations found" dos veces: API y app móvil | salida de consola |
+| 4b | E2E app móvil (Pixel 7, `ionic serve` en modo demo) | `pnpm test:e2e:movil` (con `E2E_VERSION=vX.Y.Z` para la evidencia de una versión) | 4 pruebas: portal y acceso, todas las vistas, alarmas y turno noche, maniobra completa | `docs/evidencias/e2e-movil/local/*.png` + `indice.jsonl`, informe en `tests/e2e-movil/playwright-report/index.html` |
+| 5 | Arquitectura hexagonal (API, consola compartida, web y app móvil) | `pnpm arch:check` | "no dependency violations found" cuatro veces | salida de consola |
 | 6 | Matriz de trazabilidad | `pnpm trace:matrix` | lista de huecos (los pendientes son de fases futuras) | `reports/trace/matriz.md` y `.csv` |
 | 7 | Restricciones de la base | ver abajo | cada intento indebido da ERROR | captura de pgAdmin |
 
