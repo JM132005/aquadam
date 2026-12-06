@@ -153,6 +153,9 @@ importers:
       '@angular/router':
         specifier: ^20.3.0
         version: 20.3.36(@angular/common@20.3.36(@angular/core@20.3.36(@angular/compiler@20.3.36)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@20.3.36(@angular/compiler@20.3.36)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@20.3.36(@angular/common@20.3.36(@angular/core@20.3.36(@angular/compiler@20.3.36)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@20.3.36(@angular/compiler@20.3.36)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
+      '@aquadam/consola':
+        specifier: workspace:*
+        version: link:../../packages/consola
       '@aquadam/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -171,9 +174,15 @@ importers:
       rxjs:
         specifier: ~7.8.1
         version: 7.8.2
+      socket.io-client:
+        specifier: ^4.8.1
+        version: 4.8.4
       tslib:
         specifier: ^2.8.1
         version: 2.9.1
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
       zone.js:
         specifier: ~0.15.0
         version: 0.15.1

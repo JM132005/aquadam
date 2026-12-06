@@ -1,26 +1,14 @@
-import type { RolCodigo } from '@aquadam/contracts';
-
-export interface UsuarioDemo {
-  email: string;
-  nombre: string;
-  rol: RolCodigo;
-}
+import type { ConfigConsola } from '@aquadam/consola';
 
 /**
- * Ambiente de DEMOSTRACIÓN y pruebas (`ionic serve --configuration=mock`): la app corre sin backend ni teléfono.
- * El semáforo se calcula con el MISMO dominio de la API (ADR-06) y los puertos del teléfono son simulados.
- * Usuarios y clave son los mismos de la web demo y del seed; no son secretos (la demo no tiene datos reales).
+ * Ambiente de DEMOSTRACIÓN y pruebas (`pnpm mobile:dev`): la app corre sin backend ni teléfono.
+ * La consola usa el MISMO modo demo que la web (dominio y casos de uso reales de la API, ADR-06),
+ * con los mismos usuarios ficticios; los puertos del teléfono son simulados.
  */
-export const environment = {
-  nombre: 'mock' as 'api' | 'mock',
-  adaptadores: 'mock' as 'http' | 'mock',
+export const environment: ConfigConsola & { nombre: 'api' | 'mock' } = {
+  nombre: 'mock',
+  adaptadores: 'mock',
   apiUrl: '/api/v1',
-  version: '0.1.0-mock',
-  demo: {
-    clave: 'AquaDam-demo-2026',
-    usuarios: [
-      { email: 'rmendoza@correo.local', nombre: 'Rosa Mendoza', rol: 'CIUDADANO' },
-      { email: 'dchavez@aquadam.local', nombre: 'Diego Chávez', rol: 'OPERADOR' },
-    ] as UsuarioDemo[],
-  } as { clave: string; usuarios: UsuarioDemo[] } | null,
+  tiempoRealUrl: '/tiempo-real',
+  version: '0.2.0-mock',
 };

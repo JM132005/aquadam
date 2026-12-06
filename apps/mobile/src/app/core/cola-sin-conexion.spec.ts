@@ -1,6 +1,6 @@
 import { AlmacenLocalPort, ConectividadPort } from './dispositivo.ports';
 import { CLAVE_COLA, ColaSinConexion, clasificarError, type OperacionPendiente } from './cola-sin-conexion';
-import { ErrorApp } from './errores';
+import { ErrorApp } from '@aquadam/consola';
 
 class AlmacenFalso extends AlmacenLocalPort {
   readonly datos = new Map<string, string>();

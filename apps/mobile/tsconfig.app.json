@@ -5,6 +5,16 @@
     "types": []
   },
   "files": ["src/main.ts"],
-  "include": ["src/**/*.d.ts", "../api/src/modules/hydrology/domain/**/*.ts"],
+  "include": [
+    "src/**/*.d.ts",
+    "../api/src/shared-kernel/domain/**/*.ts",
+    "../api/src/shared-kernel/application/**/*.ts",
+    "../api/src/modules/*/domain/**/*.ts",
+    "../api/src/modules/gate-control/application/**/*.ts",
+    "../api/src/modules/hydrology/application/**/*.ts",
+    "../api/src/modules/risk-alerting/application/**/*.ts",
+    "../api/src/modules/identity-access/application/**/*.ts",
+    "../api/src/modules/hydraulic-simulation/application/**/*.ts"
+  ],
   "exclude": ["../api/src/**/__tests__/**"]
 }

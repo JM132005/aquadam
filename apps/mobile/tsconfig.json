@@ -16,7 +16,9 @@
     "moduleResolution": "bundler",
     "baseUrl": ".",
     "paths": {
-      "@dominio/*": ["../api/src/modules/*"]
+      "@dominio/*": ["../api/src/modules/*"],
+      "@kernel/*": ["../api/src/shared-kernel/*"],
+      "@aquadam/consola": ["../../packages/consola/src/index.ts"]
     }
   },
   "angularCompilerOptions": {
