@@ -14,11 +14,13 @@
     "test": "turbo run test",
     "test:domain": "pnpm --filter @aquadam/api test:domain",
     "test:e2e": "playwright test -c tests/e2e-web/playwright.config.ts",
-    "arch:check": "depcruise apps/api/src --config .dependency-cruiser.cjs",
+    "arch:check": "depcruise apps/api/src --config .dependency-cruiser.cjs && depcruise apps/mobile/src --config .dependency-cruiser.cjs",
     "trace:matrix": "tsx scripts/trace-matrix.ts",
     "secrets:scan": "gitleaks detect --no-banner --redact",
     "db:up": "docker compose -f infra/compose.dev.yml up -d db",
-    "sim": "pnpm --filter @aquadam/simulator start"
+    "sim": "pnpm --filter @aquadam/simulator start",
+    "mobile:dev": "pnpm --filter @aquadam/mobile dev",
+    "mobile:test": "pnpm --filter @aquadam/mobile test:ci"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/spec",
+    "types": ["jasmine"]
+  },
+  "include": ["src/**/*.spec.ts", "src/**/*.d.ts", "../api/src/modules/hydrology/domain/**/*.ts"],
+  "exclude": ["../api/src/**/__tests__/**"]
+}
