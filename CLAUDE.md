@@ -9,7 +9,7 @@ Principio del curso: «lo que no tiene evidencia, no existe». Todo cambio debe 
 - `apps/api` — NestJS 11, arquitectura **hexagonal**. Cada módulo: `domain/` (TS puro), `application/ports/{in,out}.ts` + `use-cases/`, `infrastructure/{in,out}/`, `<modulo>.module.ts` (cableado).
 - `packages/consola` — `@aquadam/consola` (ADR-09): TODA la consola Angular (core, application, infrastructure http/mock/providers, shared, features, rutas, estilos y tema noche), sin Ionic. `core/ports.ts` = puertos; `infrastructure/http` y `infrastructure/mock` = adaptadores. El modo demo (`mock`) ejecuta el dominio y los casos de uso REALES de la API (alias `@dominio/*`, `@kernel/*`). No lee ningún `environment`: cada app le pasa `proveerConsola(environment)` (token `CONFIG_CONSOLA`). Código fuente: lo compila cada app (no tiene build propio); sus pruebas corren con las de la web.
 - `apps/web` — Angular 20 (standalone, signals, zoneless). **Marco delgado**: `app.config.ts`, `app.routes.ts` (monta `rutasPublicas` y `rutasConsola`) y `layout/` de escritorio. Solo importa la API pública `@aquadam/consola`.
-- `apps/mobile` — Ionic 8 + Angular standalone + Capacitor 8 (ADR-08, `docs/10-movil/plan-app-movil.md`). Misma separación que la web: `core/ports.ts` (API) y `core/dispositivo.ports.ts` (GPS, cámara, push, almacenamiento seguro, red); adaptadores en `infrastructure/{http,mock}` (y `capacitor/` desde M1); `providers.ts` elige. Usa Zone.js (lo exige @ionic/angular 8). Reglas propias en `.dependency-cruiser.cjs` (`movil-*`).
+- `apps/mobile` — Ionic 8 + Angular standalone + Capacitor 8 (ADR-08, `docs/10-movil/plan-app-movil.md`). **Marco Ionic** que monta TODA la consola de `@aquadam/consola` (ADR-09): `layout/shell-movil` (ion-menu con `MENU_CONSOLA` filtrado por permisos, barra de alarmas en ion-header, vistas en ion-content) y `layout/marco-publico` (portal y acceso). Propio del teléfono: `core/dispositivo.ports.ts` (GPS, cámara, push, almacenamiento seguro, red) con adaptadores `infrastructure/mock` (y `capacitor/` cuando se agregue Android), `core/cola-sin-conexion.ts` y `infrastructure/http/auth-movil.adapter.ts` (refresh en el almacén seguro, `X-Cliente: movil`). Usa Zone.js (lo exige @ionic/angular 8). Reglas propias en `.dependency-cruiser.cjs` (`movil-*`). El diseño < 600 px (1 columna, tablas con scroll, diálogos a pantalla completa) vive en la biblioteca.
 - `apps/simulator` — Node sin dependencias: sensores + actuador con fallos (HMAC).
 - `packages/contracts` — enums, permisos, catálogo de errores, esquemas Zod, DTOs. Compilar tras cambiarlo: `pnpm --filter @aquadam/contracts build`.
 - `apps/api/database/*.sql` — creación de la BD (PostgreSQL + PostGIS). La BD NO se crea con `prisma migrate`; solo `prisma generate`.
@@ -52,18 +52,19 @@ Principio del curso: «lo que no tiene evidencia, no existe». Todo cambio debe 
 | Simulador | `pnpm --filter @aquadam/simulator start` |
 | App móvil demo (sin BD, http://localhost:8100) | `pnpm mobile:dev` |
 | Pruebas app móvil | `pnpm mobile:test` |
+| E2E app móvil (Pixel 7 contra `ionic serve`) | `pnpm test:e2e:movil` (evidencia de una versión: `E2E_VERSION=vX.Y.Z`) |
 | Pruebas dominio (71) | `pnpm test:domain` |
 | Pruebas simulador | `pnpm --filter @aquadam/simulator test` |
 | Pruebas web | `pnpm --filter @aquadam/web test:ci` |
 | E2E (Chromium, Firefox, móvil) | `pnpm test:e2e` (solo un archivo: `pnpm test:e2e maniobra`, sin `--`) |
-| Arquitectura (API y app móvil) | `pnpm arch:check` |
+| Arquitectura (API, consola, web y app móvil) | `pnpm arch:check` |
 | Matriz de trazabilidad | `pnpm trace:matrix` |
 
 Después de cualquier cambio: ejecutar las pruebas afectadas y mostrar el resultado. No dar algo por terminado sin evidencia.
 
 ## Estado actual
 
-Verificado en Windows el 2026-12-06 (ramas `feature/RNF-04-cierre-fase-web` y `feature/RNF-12-prueba-sistema-completo`, integradas en `develop`):
+Verificado en Windows el 2026-12-06 (consola compartida y app móvil M1: ramas `feature/RNF-09-consola-compartida` y `feature/RNF-09-movil-m1`, integradas en `develop`):
 
 | Verificación | Resultado |
 |---|---|
@@ -71,9 +72,11 @@ Verificado en Windows el 2026-12-06 (ramas `feature/RNF-04-cierre-fase-web` y `f
 | Dominio (`pnpm test:domain`) | 71/71 |
 | Web unitarias (`pnpm --filter @aquadam/web test:ci`) | 9/9 |
 | Simulador (`pnpm --filter @aquadam/simulator test`) | 3/3 |
-| Arquitectura (`pnpm arch:check`) | sin violaciones (112 módulos) |
+| App móvil unitarias (`pnpm mobile:test`) | 14/14 |
+| E2E app móvil (`pnpm test:e2e:movil`, Pixel 7) | 4/4 · `docs/evidencias/e2e-movil/v0.2.0/` |
+| Arquitectura (`pnpm arch:check`) | sin violaciones en los 4 árboles (API 114, consola 97, web 13, móvil 26 módulos) |
 | Compilación API (`pnpm --filter @aquadam/api build`) | compila sin errores |
-| Compilación web (`ng build`) | sin avisos NG8113/NG8107 |
+| Compilación web y móvil (`ng build`) | sin avisos NG8113/NG8107 |
 | **Sistema completo** con PostgreSQL 18.6 + PostGIS 3.7 real, API y simulador, sin mocks | 10/10 verificaciones · `docs/evidencias/sistema-completo/v0.1.0.md` |
 
 La prueba del sistema completo cubre: `/health/ready` OK; ingesta de lecturas; RC-CA2 al 15 % con dos ingenieros → `EJECUTADA` con cadena completa en `audit_logs` y `integra: true`; RN-02 → `APERTURA_EXCEDE_LIMITE_SIN_EVACUACION`; RN-06 → `SEGREGACION_FUNCIONES`; actuador caído → `REQUIERE_MANUAL`.
@@ -88,4 +91,4 @@ Notas:
 - Base real: `01_estructura.sql` y `02_datos_referencia.sql` los ejecuta `postgres` (activan PostGIS); la API se conecta como `aquadam`, sin privilegios de superusuario. Pasos y problemas frecuentes en `docs/GUIA-INSTALACION.md`.
 - Para pruebas reproducibles contra la base real, arrancar el simulador con `PROB_SIN_ACK=0` y `PROB_DESVIO=0`, e inyectar los fallos a propósito con `POST :4100/caos`.
 
-Siguiente: el responsable hace merge de `develop` a `main` y crea `v0.1.0` (cierre de fase web); luego empezar la app móvil (decidir Ionic+Angular o Expo).
+Siguiente: incremento M2 del plan móvil (API A1–A4: refresh en el cuerpo con `X-Cliente: movil`, registro, suscripciones, FCM). La plataforma Android (`npx cap add android`) aún no está agregada. Merge a `main` y tags: solo el responsable.

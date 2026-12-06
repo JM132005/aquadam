@@ -30,6 +30,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .acciones { display:flex; gap:var(--esp-2); align-items:center; flex-wrap:wrap; }
     .cuerpo { padding:12px 14px 14px; flex:1; min-height:0; }
     .cuerpo.sin-relleno { padding:0; }
+    /* Teléfono (ADR-09 paso 5): diseño para menos de 600 px */
+    @media (max-width: 600px) { header { flex-wrap:wrap; } .titulos { min-width:0; } }
   `,
 })
 export class PanelComponent {

@@ -104,7 +104,8 @@ export class CeldaDirective {
     .buscar { display:flex; align-items:center; gap:6px; border:1px solid var(--linea); border-radius:var(--radio); background:var(--panel-alto); padding:0 8px; color:var(--tinta-3); flex:1; max-width:340px; }
     .buscar input { border:0; background:transparent; font:inherit; color:var(--tinta); padding:7px 0; width:100%; outline:none; }
     .cuenta { color:var(--tinta-3); font-size:var(--t-xs); margin-left:auto; }
-    .desplazable { overflow-x:auto; }
+    .desplazable { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    @media (max-width: 600px) { .barra { flex-wrap:wrap; } .buscar { flex:1 1 100%; } }
     .orden { all:unset; cursor:pointer; font-weight:600; }
     .orden:focus-visible { outline:2px solid var(--accion); }
     tr.clicable { cursor:pointer; }

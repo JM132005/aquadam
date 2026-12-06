@@ -133,6 +133,8 @@ const SEVERIDAD_SEMAFORO = { VERDE: null, AMARILLO: 'advertencia', NARANJA: 'ser
     .rejilla { display:grid; grid-template-columns:repeat(12, 1fr); gap:12px; }
     .c7 { grid-column: span 7; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c4 { grid-column: span 4; }
     @media (max-width: 1200px) { .c7, .c5 { grid-column: span 12; } .c4 { grid-column: span 6; } }
+    /* Teléfono (ADR-09 paso 5): diseño para menos de 600 px */
+    @media (max-width: 600px) { .c4 { grid-column: span 12; } .pie-mimic { grid-template-columns:repeat(2, 1fr); } .lista li { grid-template-columns: 76px 1fr; } }
     @media (max-width: 800px) { .c6, .c4 { grid-column: span 12; } }
     .pie-mimic { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:8px 0 0; border-top:1px solid var(--linea-suave); padding-top:8px; }
     .pie-mimic dt { font-size:var(--t-xs); color:var(--tinta-3); } .pie-mimic dd { margin:0; }

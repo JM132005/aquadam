@@ -27,7 +27,7 @@ type Capa = 'dominio' | 'aplicacion' | 'infraestructura' | 'web' | 'test' | 'e2e
 
 function capaDe(path: string): Capa {
   const p = path.split(sep).join('/');
-  if (p.startsWith('tests/e2e-web')) return 'e2e';
+  if (/^tests\/e2e-(web|movil)\//.test(p)) return 'e2e';
   if (/__tests__|\.spec\.ts$|\.test\.ts$/.test(p)) return 'test';
   // Clientes: la web, la consola compartida (ADR-09) y la app móvil.
   if (/^(apps\/(web|mobile)|packages\/consola)\//.test(p)) return 'web';

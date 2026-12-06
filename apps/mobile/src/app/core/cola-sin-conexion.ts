@@ -1,4 +1,4 @@
-import { ErrorApp } from './errores';
+import { ErrorApp } from '@aquadam/consola';
 import type { AlmacenLocalPort, ConectividadPort } from './dispositivo.ports';
 
 /**

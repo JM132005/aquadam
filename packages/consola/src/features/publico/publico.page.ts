@@ -91,7 +91,7 @@ import { EtiquetaPipe, HaceCuantoPipe, NumPipe } from '../../shared/formato';
     .intro { padding:28px 0 12px; } .intro h1 { font-size:var(--t-xxl); }
     .intro p { color:var(--tinta-2); }
     .fallo { background:var(--panel); border-left:4px solid var(--critico); padding:10px 12px; }
-    .semaforos { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px; }
+    .semaforos { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap:16px; }
     .semaforo { display:flex; gap:16px; background:var(--panel); border:1px solid var(--linea); border-radius:var(--radio); padding:18px; }
     .luz { width:56px; height:56px; border-radius:50%; flex:none; border:3px solid var(--linea); }
     .n-VERDE .luz { background:var(--normal-ok); } .n-AMARILLO .luz { background:var(--advertencia); }

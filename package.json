@@ -14,6 +14,7 @@
     "test": "turbo run test",
     "test:domain": "pnpm --filter @aquadam/api test:domain",
     "test:e2e": "playwright test -c tests/e2e-web/playwright.config.ts",
+    "test:e2e:movil": "playwright test -c tests/e2e-movil/playwright.config.ts",
     "arch:check": "depcruise apps/api/src --config .dependency-cruiser.cjs && depcruise packages/consola/src --config .dependency-cruiser.cjs && depcruise apps/web/src --config .dependency-cruiser.cjs && depcruise apps/mobile/src --config .dependency-cruiser.cjs",
     "trace:matrix": "tsx scripts/trace-matrix.ts",
     "secrets:scan": "gitleaks detect --no-banner --redact",

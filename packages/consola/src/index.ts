@@ -17,4 +17,4 @@ export { ControlCaosComponent } from './infrastructure/mock/control-caos.compone
 export { IconoComponent } from './shared/ui/icono.component';
 export { EstadoComponent } from './shared/ui/estado.component';
 export { EtiquetaPipe, HaceCuantoPipe, NumPipe, ETIQUETAS } from './shared/formato';
-export { rutasConsola, rutasPublicas, inicioSegunRol } from './rutas';
+export { rutasConsola, rutasPublicas, inicioSegunRol, MENU_CONSOLA, type EntradaMenu } from './rutas';

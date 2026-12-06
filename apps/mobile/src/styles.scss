@@ -1,45 +1,15 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    AquaDam móvil · sistema visual
-   El MISMO lenguaje de la web (apps/web/src/styles.scss, ISA-101): la planta es gris
-   y el color está reservado para lo ANORMAL. Un estado se muestra SIEMPRE con
-   forma + texto + color, nunca solo con color (daltonismo, sol directo en la calle).
-   Adaptación al teléfono: objetivos táctiles de 44 px, letra base de 16 px,
-   tarjetas a todo el ancho y márgenes seguros (notch, barra de gestos).
+   Es EL MISMO de la web (ADR-09): los tokens, el tema noche y las clases vienen de la consola compartida.
+   Aquí solo se conectan los colores de Ionic a esos tokens y se ajusta lo propio del teléfono.
    ───────────────────────────────────────────────────────────────────────────── */
+@use '../../../packages/consola/src/estilos/consola';
 
-:root {
-  color-scheme: light;
-  /* tokens copiados de la web: si cambian allí, cambian aquí */
-  --planta: #dcdfdd;
-  --panel: #eceeec;
-  --panel-alto: #f7f8f7;
-  --linea: #b9bfbd;
-  --linea-suave: #d3d7d5;
-  --tinta: #1f2a2c;
-  --tinta-2: #56625f;
-  --tinta-3: #7d8886;
-  --accion: #2f5e73;
-  --accion-tinta: #ffffff;
-  --accion-suave: #d5e1e6;
-  --critico: #dc3c3d;
-  --serio: #f18a59;
-  --advertencia: #fbb315;
-  --normal-ok: #0aac23;
-  --tinta-sobre-advertencia: #0b0b0b;
-
-  --fuente: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --fuente-datos: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
-  /* escala tipográfica de la web, un paso más grande para leer en el teléfono */
-  --t-xs: 0.8125rem;
-  --t-sm: 0.875rem;
-  --t-base: 1rem;
-  --t-md: 1.125rem;
-  --t-lg: 1.35rem;
-  --t-xl: 1.62rem;
-  --radio: 4px;
-  --toque: 44px; /* objetivo táctil mínimo */
-
-  /* Ionic toma los colores del mismo sistema: nada de azul de marca ni gradientes */
+/* Ionic toma los colores del mismo sistema: sin azul de marca ni gradientes. Se declaran en el mismo
+   elemento que [data-theme] (html), así cambian solos al pasar a turno noche. */
+:root,
+[data-theme='dia'],
+[data-theme='noche'] {
   --ion-font-family: var(--fuente);
   --ion-background-color: var(--planta);
   --ion-text-color: var(--tinta);
@@ -49,110 +19,36 @@
   --ion-item-background: var(--panel);
   --ion-border-color: var(--linea);
   --ion-color-primary: var(--accion);
-  --ion-color-primary-rgb: 47, 94, 115;
   --ion-color-primary-contrast: var(--accion-tinta);
+  --ion-color-danger: var(--critico);
+  --ion-color-danger-rgb: 220, 60, 61;
+  --ion-backdrop-color: #141c1e;
+}
+:root,
+[data-theme='dia'] {
+  --ion-color-primary-rgb: 47, 94, 115;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
   --ion-color-primary-shade: #29536a;
   --ion-color-primary-tint: #447083;
-  --ion-color-danger: var(--critico);
-  --ion-color-danger-rgb: 220, 60, 61;
+}
+[data-theme='noche'] {
+  --ion-color-primary-rgb: 127, 177, 199;
+  --ion-color-primary-contrast-rgb: 15, 26, 30;
+  --ion-color-primary-shade: #7099af;
+  --ion-color-primary-tint: #8cb9cd;
 }
 
-body {
-  font-size: var(--t-base);
-  line-height: 1.45;
-  -webkit-font-smoothing: antialiased;
-}
-
-h1,
-h2,
-h3 {
-  font-family: var(--fuente-datos);
-  font-weight: 600;
-  line-height: 1.15;
-  margin: 0;
-}
-h1 { font-size: var(--t-xl); }
-h2 { font-size: var(--t-md); }
-h3 { font-size: var(--t-base); }
-p { margin: 0 0 12px; }
-a { color: var(--accion); }
-
-/* Números tabulares: no "bailan" al actualizarse */
-.dato {
-  font-family: var(--fuente-datos);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-:focus-visible {
-  outline: 2px solid var(--accion);
-  outline-offset: 2px;
-}
-
-/* ── Controles (mismas clases que la web, tamaño táctil) ───────── */
+/* Teléfono: objetivos táctiles de 44 px y 16 px en los campos (evita el zoom automático del navegador). */
 .btn {
-  font: 500 var(--t-base) / 1 var(--fuente);
-  border: 1px solid var(--linea);
-  background: var(--panel-alto);
-  color: var(--tinta);
-  padding: 0 16px;
-  min-height: var(--toque);
-  border-radius: var(--radio);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  text-decoration: none;
-  &:disabled { opacity: 0.45; }
+  min-height: 44px;
 }
-.btn-primario {
-  background: var(--accion);
-  border-color: var(--accion);
-  color: var(--accion-tinta);
-}
-.btn-texto {
-  border-color: transparent;
-  background: transparent;
-  color: var(--accion);
-}
-.ancho { width: 100%; }
-
-.campo {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 14px;
-  label { font-size: var(--t-sm); color: var(--tinta-2); font-weight: 500; }
-  input {
-    font: inherit;
-    font-size: 16px; /* 16 px evita el zoom automático del navegador del teléfono */
-    color: var(--tinta);
-    background: var(--panel-alto);
-    border: 1px solid var(--linea);
-    border-radius: var(--radio);
-    padding: 0 12px;
-    min-height: var(--toque);
-  }
-  input.invalido { border-color: var(--critico); }
-  .error { color: var(--critico); font-size: var(--t-sm); }
+input,
+select,
+textarea {
+  font-size: 16px;
 }
 
-/* Avisos: el color solo marca lo anormal; el texto dice qué pasa */
-.aviso-error {
-  background: var(--panel);
-  border-left: 4px solid var(--critico);
-  padding: 10px 12px;
-  border-radius: var(--radio);
-}
-
-.contenido {
-  padding: 16px;
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
-  max-width: 640px;
-  margin: 0 auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
+ion-menu ion-content,
+ion-menu ion-footer {
+  --background: var(--panel);
 }

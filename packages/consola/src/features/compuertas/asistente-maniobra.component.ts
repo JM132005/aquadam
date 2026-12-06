@@ -180,6 +180,8 @@ const ORDEN: Record<string, number> = {
     .pasos .n { display:inline-grid; place-items:center; width:18px; height:18px; border-radius:50%; border:1px solid currentColor; font-size:10px; }
     .pasos .hecho { color:var(--tinta-2); border-top-color:var(--tinta-3); }
     .pasos .actual { color:var(--tinta); font-weight:600; border-top-color:var(--accion); }
+    /* Teléfono (ADR-09 paso 5): solo el paso actual muestra su nombre; los demás, su número (el texto sigue para lectores de pantalla). */
+    @media (max-width: 600px) { .pasos li:not(.actual) { flex:0 0 auto; font-size:0; padding-inline:6px; } }
     .objetivo { display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap; }
     .slider { display:flex; align-items:center; gap:8px; }
     .slider input[type='range'] { width:200px; accent-color: var(--accion); }

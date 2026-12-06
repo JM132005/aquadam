@@ -77,14 +77,14 @@ interface Escenario {
       </aq-panel>
 
       <aq-panel class="c6" titulo="Zonas afectadas aguas abajo" req="RF-04 RF-13">
-        <table class="datos">
+        <div class="desplazable"><table class="datos">
           <thead><tr><th>Zona</th><th>Riesgo</th><th class="num">Llegada</th><th class="num">Lámina</th></tr></thead>
           <tbody>
             @for (z of resultado()?.zonasAfectadas ?? []; track z.zonaId) {
               <tr><td>{{ z.nombre }}</td><td><aq-estado [valor]="z.nivelRiesgo" /></td><td class="num">{{ z.tiempoLlegadaMin }} min</td><td class="num">{{ z.alturaLaminaM | num: 2 }} m</td></tr>
             } @empty { <tr><td colspan="4" class="ayuda">Ninguna zona afectada con este escenario.</td></tr> }
           </tbody>
-        </table>
+        </table></div>
       </aq-panel>
 
       <aq-panel class="c6" titulo="Mapa del escenario" req="RF-13">
@@ -92,7 +92,7 @@ interface Escenario {
       </aq-panel>
 
       <aq-panel class="c12" titulo="Comparación de escenarios" subtitulo="Hasta 4 escenarios guardados en esta sesión" req="RF-04 RF-12">
-        <table class="datos">
+        <div class="desplazable"><table class="datos">
           <thead><tr><th>#</th><th>Compuerta</th><th class="num">Apertura</th><th class="num">Nivel</th><th class="num">Caudal</th><th class="num">Zonas</th><th class="num">Primera llegada</th><th></th></tr></thead>
           <tbody>
             @for (e of escenarios(); track e.id) {
@@ -102,7 +102,7 @@ interface Escenario {
                 <td><button class="btn btn-texto" type="button" (click)="quitar(e.id)">Quitar</button></td></tr>
             } @empty { <tr><td colspan="8" class="ayuda">Guarde escenarios para compararlos aquí.</td></tr> }
           </tbody>
-        </table>
+        </table></div>
       </aq-panel>
     </div>
   `,
@@ -111,6 +111,9 @@ interface Escenario {
     .rejilla { display:grid; grid-template-columns:repeat(12, 1fr); gap:12px; }
     .c4 { grid-column: span 4; } .c8 { grid-column: span 8; } .c6 { grid-column: span 6; } .c12 { grid-column: span 12; }
     @media (max-width: 1100px) { .c4, .c8, .c6 { grid-column: span 12; } }
+    /* Teléfono (ADR-09 paso 5): diseño para menos de 600 px */
+    @media (max-width: 600px) { .kpis { grid-template-columns:1fr; } }
+    .desplazable { overflow-x:auto; -webkit-overflow-scrolling:touch; }
     input[type='range'] { width:100%; accent-color: var(--accion); }
     .kpis { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:8px; }
     .curva { width:100%; height:auto; }
