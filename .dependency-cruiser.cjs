@@ -1,9 +1,13 @@
 /**
  * Reglas de arquitectura hexagonal (RNF-10 Mantenibilidad).
- * Se ejecutan en CI: `pnpm arch:check`. Si una regla se rompe, el build falla.
+ * Se ejecutan en CI: `pnpm arch:check` (API y app móvil). Si una regla se rompe, el build falla.
+ * Cada app se analiza con su propio tsconfig (sus alias son distintos): se elige según la carpeta revisada.
  * Evidencia: reports/arch-check.txt generado por el pipeline.
  */
 const path = require('node:path');
+
+/** `depcruise apps/mobile/src …` → tsconfig de la app móvil; cualquier otra carpeta → el de la API. */
+const app = process.argv.some((a) => a.replaceAll('\\', '/').startsWith('apps/mobile')) ? 'mobile' : 'api';
 
 module.exports = {
   forbidden: [
@@ -42,6 +46,49 @@ module.exports = {
         ],
       },
     },
+    // ── App móvil (apps/mobile): mismos puertos y adaptadores que la web (plan móvil, sección 3) ──
+    {
+      name: 'movil-paginas-sin-adaptadores',
+      comment: 'features/ y shared/ dependen de los puertos de core/, nunca de un adaptador de infrastructure/.',
+      severity: 'error',
+      from: { path: '^apps/mobile/src/app/(features|shared)/' },
+      to: { path: '^apps/mobile/src/app/infrastructure/' },
+    },
+    {
+      name: 'movil-core-sin-capas-externas',
+      comment: 'core/ (puertos, sesión, cola) no conoce adaptadores ni pantallas.',
+      severity: 'error',
+      from: { path: '^apps/mobile/src/app/core/' },
+      to: { path: '^apps/mobile/src/app/(infrastructure|features|shared)/' },
+    },
+    {
+      name: 'movil-capacitor-solo-en-su-adaptador',
+      comment: 'Solo infrastructure/capacitor/ habla con el teléfono; el resto pide la capacidad por puerto (dispositivo.ports.ts).',
+      severity: 'error',
+      from: { path: '^apps/mobile/src/', pathNot: '^apps/mobile/src/app/infrastructure/capacitor/' },
+      to: { path: '/@capacitor/' },
+    },
+    {
+      name: 'movil-dominio-api-solo-en-mock',
+      comment: 'El modo demo puede ejecutar el dominio de la API (ADR-06); core/ y las pantallas no (regla 3: la app no replica reglas de negocio).',
+      severity: 'error',
+      from: { path: '^apps/mobile/src/', pathNot: '^apps/mobile/src/app/infrastructure/mock/' },
+      to: { path: ['^apps/api/', '^@dominio/'] },
+    },
+    {
+      name: 'movil-de-la-api-solo-el-dominio',
+      comment: 'De la API, la app solo puede importar funciones puras de domain/: nunca casos de uso, NestJS ni Prisma.',
+      severity: 'error',
+      from: { path: '^apps/mobile/src/' },
+      to: { path: '^apps/api/', pathNot: '^apps/api/src/(modules/[^/]+|shared-kernel)/domain/' },
+    },
+    {
+      name: 'movil-alias-resuelto',
+      comment: 'Un import que no se resuelve dejaría pasar cualquier violación sin detectarla.',
+      severity: 'error',
+      from: { path: '^apps/mobile/src/' },
+      to: { couldNotResolve: true },
+    },
     {
       name: 'sin-ciclos',
       severity: 'error',
@@ -53,7 +100,7 @@ module.exports = {
     doNotFollow: { path: 'node_modules' },
     // Ruta construida desde la carpeta de este archivo (sirve en cualquier equipo y en CI):
     // en Windows TypeScript no encuentra los archivos de `include` si recibe la ruta relativa.
-    tsConfig: { fileName: path.join(__dirname, 'apps', 'api', 'tsconfig.json') },
+    tsConfig: { fileName: path.join(__dirname, 'apps', app, 'tsconfig.json') },
     exclude: { path: '__tests__' },
   },
 };
