@@ -8,6 +8,7 @@ Principio del curso: «lo que no tiene evidencia, no existe». Todo cambio debe 
 
 - `apps/api` — NestJS 11, arquitectura **hexagonal**. Cada módulo: `domain/` (TS puro), `application/ports/{in,out}.ts` + `use-cases/`, `infrastructure/{in,out}/`, `<modulo>.module.ts` (cableado).
 - `apps/web` — Angular 20 (standalone, signals, zoneless). `core/ports.ts` = puertos; `infrastructure/http` y `infrastructure/mock` = adaptadores. El modo demo (`mock`) ejecuta el dominio y los casos de uso REALES de la API (alias `@dominio/*`, `@kernel/*`).
+- `apps/mobile` — Ionic 8 + Angular standalone + Capacitor 8 (ADR-08, `docs/10-movil/plan-app-movil.md`). Misma separación que la web: `core/ports.ts` (API) y `core/dispositivo.ports.ts` (GPS, cámara, push, almacenamiento seguro, red); adaptadores en `infrastructure/{http,mock}` (y `capacitor/` desde M1); `providers.ts` elige. Usa Zone.js (lo exige @ionic/angular 8). Reglas propias en `.dependency-cruiser.cjs` (`movil-*`).
 - `apps/simulator` — Node sin dependencias: sensores + actuador con fallos (HMAC).
 - `packages/contracts` — enums, permisos, catálogo de errores, esquemas Zod, DTOs. Compilar tras cambiarlo: `pnpm --filter @aquadam/contracts build`.
 - `apps/api/database/*.sql` — creación de la BD (PostgreSQL + PostGIS). La BD NO se crea con `prisma migrate`; solo `prisma generate`.
@@ -48,11 +49,13 @@ Principio del curso: «lo que no tiene evidencia, no existe». Todo cambio debe 
 | API | `cd apps/api; pnpm dev` |
 | Compilar API (incluye `prisma generate`) | `pnpm --filter @aquadam/api build` |
 | Simulador | `pnpm --filter @aquadam/simulator start` |
+| App móvil demo (sin BD, http://localhost:8100) | `pnpm mobile:dev` |
+| Pruebas app móvil | `pnpm mobile:test` |
 | Pruebas dominio (71) | `pnpm test:domain` |
 | Pruebas simulador | `pnpm --filter @aquadam/simulator test` |
 | Pruebas web | `pnpm --filter @aquadam/web test:ci` |
 | E2E (Chromium, Firefox, móvil) | `pnpm test:e2e` (solo un archivo: `pnpm test:e2e maniobra`, sin `--`) |
-| Arquitectura | `pnpm arch:check` |
+| Arquitectura (API y app móvil) | `pnpm arch:check` |
 | Matriz de trazabilidad | `pnpm trace:matrix` |
 
 Después de cualquier cambio: ejecutar las pruebas afectadas y mostrar el resultado. No dar algo por terminado sin evidencia.

@@ -10,7 +10,7 @@ Manual técnico (14.9). Probado para Windows 10/11 con PowerShell; en Linux/macO
 | pnpm | 9 | instalar el monorepo | `pnpm -v` (instalar: `npm install -g pnpm@9`) |
 | PostgreSQL + pgAdmin | 16 o superior (probado con 18.6) | base de datos | pgAdmin abre y conecta |
 | PostGIS | 3.4 o superior, para su versión de PostgreSQL (probado con 3.7) | mapas y zonas | ver paso 3.1 |
-| Google Chrome | actual | pruebas unitarias web | — |
+| Google Chrome | actual | pruebas unitarias web y móvil | — |
 | Git | actual | control de versiones | `git --version` |
 
 ## 1. Descomprimir e instalar dependencias
@@ -27,7 +27,7 @@ git commit -m "chore: incremento 0, estructura inicial del monorepo [RF-07]"
 # 3. Instale todas las dependencias del monorepo (tarda unos minutos la primera vez)
 pnpm install
 
-# 4. Compile los contratos compartidos (la API y la web los necesitan)
+# 4. Compile los contratos compartidos (la API, la web y la app móvil los necesitan)
 pnpm --filter @aquadam/contracts build
 ```
 
@@ -48,6 +48,26 @@ Recorrido sugerido:
 4. Botón **Fallos simulados** → "Actuador sin respuesta" → repita una maniobra → pasa a apertura manual y aparece la alarma roja.
 5. Alt+Shift+R muestra los requisitos de cada panel.
 6. Entre como **admin** → Auditoría → Verificar integridad.
+
+## 2.1 App móvil en el navegador, sin teléfono ni base de datos
+
+La app móvil (`apps/mobile`, Ionic 8 + Angular + Capacitor 8, ADR-08) también tiene modo demostración. Desde la raíz:
+
+```powershell
+pnpm mobile:dev
+```
+
+Abre http://localhost:8100 (`ionic serve` con la configuración `mock`). En Chrome pulse F12 y active la vista de dispositivo (Ctrl+Shift+M) para verla con tamaño de teléfono. Los datos son ficticios y los puertos del teléfono (GPS, cámara, push, almacenamiento seguro, red) son simulados; el semáforo se calcula con el dominio real de la API.
+
+Recorrido del incremento M0:
+1. Inicio: semáforo de cada embalse con forma + texto (Río Claro en *Vigilancia*, Las Juntas en *Normal*), mapa y lista de zonas. Toque una zona para ver sus rutas de evacuación. Deslice hacia abajo para actualizar.
+2. **Acceso** → pruebe una contraseña incorrecta: aparece el mensaje del catálogo, sin decir si el correo existe.
+3. Toque **Rosa Mendoza** (ciudadana) o **Diego Chávez** (operador) para rellenar el formulario → **Iniciar sesión** → vuelve al inicio con la sesión activa. Contraseña demo: `AquaDam-demo-2026`.
+4. **Salir** cierra la sesión y vuelve al acceso.
+
+Contra la API real (con la API en marcha, ver sección 3): `pnpm --filter @aquadam/mobile dev:api`. Hasta el incremento M1 la API no entrega el refresh token en el cuerpo (`X-Cliente: movil`, A1): la sesión dura lo que el access token y no se recupera al reabrir la app.
+
+La plataforma Android (`npx cap add android`, Android Studio) se agrega en el incremento M4; ver `docs/10-movil/plan-app-movil.md`.
 
 ## 3. Modo completo: base de datos + API + simulador + web
 
@@ -152,8 +172,9 @@ Ejecute los comandos desde la raíz del proyecto salvo que se indique otra cosa.
 | 1 | Dominio y casos de uso (unitarias) | `pnpm test:domain` | 71 pruebas, 0 fallos | `apps/api/reports/junit-dominio.xml` |
 | 2 | Simulador | `pnpm --filter @aquadam/simulator test` | 3 pruebas OK | consola |
 | 3 | Web (unitarias) | `pnpm --filter @aquadam/web test:ci` | pruebas de sesión, modo demo y SHA-256 | `apps/web/coverage/` |
+| 3b | App móvil (unitarias: sesión, cola sin conexión, modo demo) | `pnpm mobile:test` | 20 pruebas, 0 fallos | `apps/mobile/coverage/` |
 | 4 | E2E web (Chromium, Firefox, móvil) | `pnpm exec playwright install chromium firefox` (una vez) y luego `pnpm test:e2e` | 12 pruebas por navegador | `docs/evidencias/e2e/local/*.png` + `indice.jsonl`, informe en `tests/e2e-web/playwright-report/index.html` |
-| 5 | Arquitectura hexagonal | `pnpm arch:check` | "no dependency violations found" | salida de consola |
+| 5 | Arquitectura hexagonal (API y app móvil) | `pnpm arch:check` | "no dependency violations found" dos veces: API y app móvil | salida de consola |
 | 6 | Matriz de trazabilidad | `pnpm trace:matrix` | lista de huecos (los pendientes son de fases futuras) | `reports/trace/matriz.md` y `.csv` |
 | 7 | Restricciones de la base | ver abajo | cada intento indebido da ERROR | captura de pgAdmin |
 
