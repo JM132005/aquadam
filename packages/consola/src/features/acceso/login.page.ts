@@ -6,8 +6,7 @@ import { SesionStore } from '../../core/sesion.store';
 import { comoErrorApp } from '../../core/errores';
 import { ReqDirective } from '../../core/traza';
 import { errorDe, validarFormulario } from '../../shared/zod-form';
-import { environment } from '../../../environments/environment';
-import { CLAVE_DEMO, USUARIOS_DEMO } from '../../infrastructure/mock/mundo-simulado';
+import { DATOS_DEMO_ACCESO } from '../../core/config';
 import { EtiquetaPipe } from '../../shared/formato';
 
 /** Inicio de sesión (RF-01). Mensaje único para credenciales inválidas: no revela si el correo existe. */
@@ -73,9 +72,11 @@ export class LoginPage {
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
   protected readonly motivo = this.ruta.snapshot.queryParamMap.get('motivo');
-  protected readonly esMock = environment.adaptadores === 'mock';
-  protected readonly usuarios = USUARIOS_DEMO;
-  protected readonly clave = CLAVE_DEMO;
+  // Solo en modo demostración existe este dato (lo provee proveerConsola con adaptadores 'mock').
+  private readonly demo = inject(DATOS_DEMO_ACCESO, { optional: true });
+  protected readonly esMock = this.demo !== null;
+  protected readonly usuarios = this.demo?.usuarios ?? [];
+  protected readonly clave = this.demo?.clave ?? '';
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = inject(FormBuilder).nonNullable.group({ email: [''], password: [''] });
@@ -85,7 +86,7 @@ export class LoginPage {
   }
 
   protected rellenar(email: string) {
-    this.form.setValue({ email, password: CLAVE_DEMO });
+    this.form.setValue({ email, password: this.clave });
   }
 
   protected async entrar() {

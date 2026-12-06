@@ -7,7 +7,8 @@ Principio del curso: «lo que no tiene evidencia, no existe». Todo cambio debe 
 ## Estructura (monorepo pnpm + Turborepo, Windows / PowerShell)
 
 - `apps/api` — NestJS 11, arquitectura **hexagonal**. Cada módulo: `domain/` (TS puro), `application/ports/{in,out}.ts` + `use-cases/`, `infrastructure/{in,out}/`, `<modulo>.module.ts` (cableado).
-- `apps/web` — Angular 20 (standalone, signals, zoneless). `core/ports.ts` = puertos; `infrastructure/http` y `infrastructure/mock` = adaptadores. El modo demo (`mock`) ejecuta el dominio y los casos de uso REALES de la API (alias `@dominio/*`, `@kernel/*`).
+- `packages/consola` — `@aquadam/consola` (ADR-09): TODA la consola Angular (core, application, infrastructure http/mock/providers, shared, features, rutas, estilos y tema noche), sin Ionic. `core/ports.ts` = puertos; `infrastructure/http` y `infrastructure/mock` = adaptadores. El modo demo (`mock`) ejecuta el dominio y los casos de uso REALES de la API (alias `@dominio/*`, `@kernel/*`). No lee ningún `environment`: cada app le pasa `proveerConsola(environment)` (token `CONFIG_CONSOLA`). Código fuente: lo compila cada app (no tiene build propio); sus pruebas corren con las de la web.
+- `apps/web` — Angular 20 (standalone, signals, zoneless). **Marco delgado**: `app.config.ts`, `app.routes.ts` (monta `rutasPublicas` y `rutasConsola`) y `layout/` de escritorio. Solo importa la API pública `@aquadam/consola`.
 - `apps/mobile` — Ionic 8 + Angular standalone + Capacitor 8 (ADR-08, `docs/10-movil/plan-app-movil.md`). Misma separación que la web: `core/ports.ts` (API) y `core/dispositivo.ports.ts` (GPS, cámara, push, almacenamiento seguro, red); adaptadores en `infrastructure/{http,mock}` (y `capacitor/` desde M1); `providers.ts` elige. Usa Zone.js (lo exige @ionic/angular 8). Reglas propias en `.dependency-cruiser.cjs` (`movil-*`).
 - `apps/simulator` — Node sin dependencias: sensores + actuador con fallos (HMAC).
 - `packages/contracts` — enums, permisos, catálogo de errores, esquemas Zod, DTOs. Compilar tras cambiarlo: `pnpm --filter @aquadam/contracts build`.
@@ -17,7 +18,7 @@ Principio del curso: «lo que no tiene evidencia, no existe». Todo cambio debe 
 ## Reglas que no se rompen
 
 1. `domain/` no importa nada externo; `application/` no importa infraestructura ni frameworks (`pnpm arch:check`).
-2. Un módulo solo usa de otro su `application/ports/in.ts`.
+2. Un módulo solo usa de otro su `application/ports/in.ts`. Las apps solo usan la consola por `@aquadam/consola` (su `index.ts`); una pantalla nueva va en `packages/consola`, no en una app.
 3. Las reglas de negocio (RN-xx) viven en el dominio; la web nunca las replica: muestra `accionesPermitidas` y los errores del catálogo.
 4. Todo código de error nuevo se agrega a `packages/contracts/src/errores.ts` (hay un test que lo verifica).
 5. Nunca secretos en el repo; `.env` está en `.gitignore`.

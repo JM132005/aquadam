@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { TemaService } from './core/tema.service';
-import { TrazaService } from './core/traza';
+import { TemaService, TrazaService } from '@aquadam/consola';
 
 @Component({
   selector: 'aq-root',

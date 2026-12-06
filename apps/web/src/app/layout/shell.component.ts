@@ -1,15 +1,18 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import type { Permiso } from '@aquadam/contracts';
-import { SesionStore } from '../core/sesion.store';
-import { TrazaService } from '../core/traza';
-import { TemaService } from '../core/tema.service';
-import { AvisosService } from '../core/avisos.service';
-import { ConsolaStore } from '../application/consola.store';
-import { IconoComponent } from '../shared/ui/icono.component';
-import { EtiquetaPipe, HaceCuantoPipe } from '../shared/formato';
+import {
+  AvisosService,
+  ConsolaStore,
+  ControlCaosComponent,
+  EtiquetaPipe,
+  HaceCuantoPipe,
+  IconoComponent,
+  SesionStore,
+  TemaService,
+  TrazaService,
+} from '@aquadam/consola';
 import { environment } from '../../environments/environment';
-import { ControlCaosComponent } from './control-caos.component';
 
 interface Entrada {
   ruta: string;

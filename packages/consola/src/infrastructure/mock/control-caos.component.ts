@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { MundoSimulado } from '../infrastructure/mock/mundo-simulado';
-import { IconoComponent } from '../shared/ui/icono.component';
+import { MundoSimulado } from './mundo-simulado';
+import { IconoComponent } from '../../shared/ui/icono.component';
 
 /**
  * SOLO en modo demo: inyección de fallos del actuador para demostrar en vivo la recuperación (RNF-12, RN-14).

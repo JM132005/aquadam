@@ -18,6 +18,8 @@ Las versiones exactas quedan fijadas en `pnpm-lock.yaml` al crear el proyecto.
 | Rol | Procesos en el móvil | Capacidades del teléfono |
 |---|---|---|
 | Visitante | Semáforo público, mapa de zonas y rutas | — |
+| Ingeniero hidrólogo | **Toda la consola web**: tablero, embalses y sensores, compuertas y asistente de maniobra, historial, simulación, alertas, indicadores (sección 3B) | Push (alarmas) |
+| Administrador | **Toda la consola web**: lo anterior según permisos + usuarios y auditoría (sección 3B) | — |
 | Ciudadano | **P6 Reporte de desbordamiento con foto** · suscripción a alertas por ubicación · historial de alertas y reportes | Cámara, GPS, push |
 | Operador de campo | **P3 Confirmación de apertura manual** · **P7 Inspección de sensores** · lista de tareas pendientes | GPS (geocerca), cámara, push, almacenamiento seguro, cola sin conexión |
 
@@ -60,6 +62,38 @@ Reglas (iguales que en la web):
 - Las reglas de negocio las decide la API; el móvil muestra `accionesPermitidas` y los errores del catálogo.
 - Cada pantalla lleva `data-req` con sus requisitos.
 
+## 3B. La consola web completa dentro del móvil (ADR-09)
+
+Requisito del equipo: desde la app se debe poder acceder a **todos los paneles y vistas del sitio web**, según los permisos de cada rol.
+
+| Opción | Evaluación |
+|---|---|
+| Reescribir cada pantalla en Ionic | Descartada: duplica código y reglas de presentación; dos versiones que divergen = inconsistencia crítica en la auditoría |
+| Abrir la web dentro de un WebView / navegador | Descartada: sesión duplicada, sin integración con push ni almacenamiento seguro, no es "una" aplicación |
+| **Biblioteca Angular compartida** | **Elegida**: web y móvil importan el mismo código; un cambio se ve en ambos y se prueba una vez |
+
+### Cómo se hace
+
+1. Se extrae de `apps/web/src/app` una biblioteca **`packages/consola`** (Angular, sin dependencias de Ionic):
+   `core/` (puertos, sesión, guards, errores, traza), `application/` (ConsolaStore), `infrastructure/` (http, mock, providers),
+   `shared/` (panel, estado, KPI, tendencia, sinóptico, tabla, mapa, diálogo, formato) y `features/` (todas las páginas).
+2. `apps/web` queda como un **marco delgado**: rutas + layout de escritorio, importando las páginas desde `@aquadam/consola`.
+   Prueba de que el cambio no rompió nada: **las 25 pruebas e2e y las 9 unitarias deben seguir en verde sin modificarse** (regresión).
+3. `apps/mobile` agrega su propio **marco Ionic**: `ion-menu` lateral filtrado por permisos (igual que la web), barra de alarmas en `ion-header`,
+   y las mismas páginas de `@aquadam/consola` dentro de `ion-content`.
+4. Lo que cambia entre web y móvil se resuelve con **adaptadores**, no con copias:
+   - `AuthPort`: en la web, refresh en cookie httpOnly; en el móvil, refresh en el cuerpo + Keystore (A1).
+   - `TiempoRealPort`: el mismo socket; en el móvil, además, push cuando la app está en segundo plano.
+5. Adaptación a pantalla pequeña (dentro de la biblioteca, sirve también a la web en el celular, RNF-08):
+   rejillas de 12 columnas → 1 columna bajo 600 px; tablas con desplazamiento horizontal o vista de tarjetas;
+   sinóptico y gráficos ya son escalables; diálogos a pantalla completa en móvil.
+
+### Riesgo asociado
+
+Operar compuertas desde un teléfono amplía la superficie de ataque (robo del teléfono con sesión abierta).
+Controles: mismas reglas en la API (RN-02, RN-06), confirmación explícita antes de ejecutar, sesión corta y refresh en Keystore.
+Control adicional planificado: **MFA con biometría para operaciones críticas (RFC-001, LB-2)** — este riesgo es parte de la justificación del RFC.
+
 ## 4. Cambios en la API (por módulo)
 
 | # | Módulo | Endpoint | Permiso | Requisitos |
@@ -90,19 +124,22 @@ En la web se agregan dos pantallas: **bandeja de reportes ciudadanos** (validar 
 
 | Incremento | Contenido | Hecho cuando |
 |---|---|---|
-| **M0** | `apps/mobile` con Ionic + Capacitor, núcleo de puertos, adaptadores mock, acceso y portal público, CI | `ionic serve` funciona en modo mock; pruebas unitarias en verde; `arch:check` incluye el móvil |
-| **M1** | API: A1, A2, A3, A4. Móvil: registro, login con almacenamiento seguro, suscripción por GPS, recepción de push | Un ciudadano se registra, se suscribe y recibe una alerta emitida desde la web |
-| **M2** | API: A8, A10. Web: bandeja de reportes. Móvil: reportar con cámara + GPS, mis reportes | Reporte con foto llega a la web y el ingeniero lo valida |
-| **M3** | API: A5, A6, A9. Web: programar inspecciones. Móvil: tareas del operador, apertura manual, inspección, cola sin conexión | El flujo de fallo del actuador (TC-912) se cierra en el teléfono |
-| **M4** | API: A7. Pruebas en dispositivo, evidencias, documentación | El operador recibe el push al pasar una maniobra a REQUIERE_MANUAL |
+| **M0** | Extraer `packages/consola` de la web (sección 3B, pasos 1 y 2). **Sin cambios de comportamiento** | Web idéntica: e2e 25/25 y unitarias 9/9 sin tocar las pruebas; `arch:check` sin violaciones |
+| **M1** | `apps/mobile` con Ionic + Capacitor: marco Ionic (menú, barra de alarmas), acceso, portal público y **toda la consola** desde `@aquadam/consola`; adaptadores de dispositivo mock; diseño adaptado a pantalla pequeña | En `ionic serve` (modo mock, viewport Pixel 7) un ingeniero recorre todas las vistas y completa una maniobra; las e2e de consola pasan también en vista móvil |
+| **M2** | API: A1, A2, A3, A4. Móvil: registro, login con almacenamiento seguro, suscripción por GPS, recepción de push | Un ciudadano se registra, se suscribe y recibe una alerta emitida desde la web |
+| **M3** | API: A8, A10. Web: bandeja de reportes. Móvil: reportar con cámara + GPS, mis reportes | Reporte con foto llega a la web y el ingeniero lo valida |
+| **M4** | API: A5, A6, A9. Web: programar inspecciones. Móvil: tareas del operador, apertura manual, inspección, cola sin conexión | El flujo de fallo del actuador (TC-912) se cierra en el teléfono |
+| **M5** | API: A7. Pruebas en dispositivo, evidencias, documentación | El operador recibe el push al pasar una maniobra a REQUIERE_MANUAL |
 
-Después de M4 y de los pendientes de la web (pruebas de carga k6, usabilidad, ZAP, integración con BD, planes de contingencia) se cierra **LB-1 = `v1.0.0`**.
+Después de M5 y de los pendientes de la web (pruebas de carga k6, usabilidad, ZAP, integración con BD, planes de contingencia) se cierra **LB-1 = `v1.0.0`**.
 
 ## 7. Pruebas del móvil (14.7)
 
 | Tipo | Cómo | Evidencia |
 |---|---|---|
 | Unitarias | Jasmine/Karma (como la web): sesión, cola sin conexión, adaptadores mock | `apps/mobile/coverage` |
+| Regresión de la consola | Las 25 e2e de la web, sin cambios, tras extraer `packages/consola` (M0) | `docs/evidencias/e2e/<versión>/` |
+| Consola en el móvil | Las e2e de consola ejecutadas contra `ionic serve` en viewport Pixel 7 | `docs/evidencias/e2e-movil/<versión>/` |
 | Dominio nuevo | `node:test` en `apps/api` (RN-15 a RN-18) | `junit-dominio.xml` |
 | E2E en navegador | Playwright contra `ionic serve` en modo mock, viewport Pixel 7 | `docs/evidencias/e2e-movil/<versión>/` |
 | En dispositivo | Emulador Android (API 29 y API 34) + un teléfono real: protocolo manual con capturas | `docs/evidencias/dispositivo/<versión>/` |

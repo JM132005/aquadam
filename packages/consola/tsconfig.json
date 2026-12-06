@@ -1,0 +1,21 @@
+{
+  "//": "Solo para el editor y pnpm arch:check: la biblioteca la compila cada aplicación (apps/web, apps/mobile).",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "types": ["jasmine"],
+    "baseUrl": ".",
+    "paths": {
+      "@dominio/*": ["../../apps/api/src/modules/*"],
+      "@kernel/*": ["../../apps/api/src/shared-kernel/*"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

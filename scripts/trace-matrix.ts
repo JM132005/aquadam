@@ -29,7 +29,8 @@ function capaDe(path: string): Capa {
   const p = path.split(sep).join('/');
   if (p.startsWith('tests/e2e-web')) return 'e2e';
   if (/__tests__|\.spec\.ts$|\.test\.ts$/.test(p)) return 'test';
-  if (p.startsWith('apps/web')) return 'web';
+  // Clientes: la web, la consola compartida (ADR-09) y la app móvil.
+  if (/^(apps\/(web|mobile)|packages\/consola)\//.test(p)) return 'web';
   if (p.includes('/domain/')) return 'dominio';
   if (p.includes('/application/')) return 'aplicacion';
   if (p.includes('/infrastructure/') || p.includes('/platform/') || /\.(prisma|sql|ya?ml|cjs|example)$/.test(p) || p.startsWith('infra/') || p.startsWith('.github/')) return 'infraestructura';
