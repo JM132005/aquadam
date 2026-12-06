@@ -1,3 +1,4 @@
+import './cargar-env'; // primero: deja listo process.env
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
