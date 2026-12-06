@@ -12,6 +12,7 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "incremental": true,
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true
   },

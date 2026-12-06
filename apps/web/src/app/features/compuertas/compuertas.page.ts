@@ -3,7 +3,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import type { CompuertaDto, ManiobraDto } from '@aquadam/contracts';
 import { ConsolaStore } from '../../application/consola.store';
 import { SesionStore } from '../../core/sesion.store';
-import { ReqDirective } from '../../core/traza';
 import { PanelComponent } from '../../shared/ui/panel.component';
 import { EstadoComponent } from '../../shared/ui/estado.component';
 import { EtiquetaPipe, NumPipe } from '../../shared/formato';
@@ -16,7 +15,7 @@ import { AsistenteManiobraComponent } from './asistente-maniobra.component';
 @Component({
   selector: 'aq-compuertas',
   standalone: true,
-  imports: [ReqDirective, PanelComponent, EstadoComponent, EtiquetaPipe, NumPipe, AsistenteManiobraComponent],
+  imports: [PanelComponent, EstadoComponent, EtiquetaPipe, NumPipe, AsistenteManiobraComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Compuertas</h1>
@@ -81,7 +80,7 @@ export class CompuertasPage {
 
   protected readonly sel = computed(() => {
     const cs = this.consola.compuertas();
-    return cs.find((c) => c.id === this.seleccion()) ?? cs[0] ?? null;
+    return cs.find((c) => c.id === this.seleccion()) ?? cs.at(0) ?? null;
   });
 
   protected elegir(id: string) {

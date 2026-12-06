@@ -13,7 +13,7 @@ import { KpiComponent } from '../../shared/ui/kpi.component';
 import { DialogoComponent } from '../../shared/ui/dialogo.component';
 import { TendenciaComponent, type LineaUmbral, type SerieTendencia } from '../../shared/ui/tendencia.component';
 import { CeldaDirective, TablaComponent, type Columna } from '../../shared/ui/tabla.component';
-import { EtiquetaPipe, HaceCuantoPipe, NumPipe, fechaHora, num } from '../../shared/formato';
+import { EtiquetaPipe, NumPipe, fechaHora, num } from '../../shared/formato';
 
 const RANGOS = [
   { clave: '6h', texto: '6 horas', ms: 6 * 3.6e6, agregacion: '5M' as const },
@@ -25,7 +25,7 @@ const RANGOS = [
 @Component({
   selector: 'aq-embalses',
   standalone: true,
-  imports: [PanelComponent, EstadoComponent, KpiComponent, DialogoComponent, TendenciaComponent, TablaComponent, CeldaDirective, EtiquetaPipe, HaceCuantoPipe, NumPipe],
+  imports: [PanelComponent, EstadoComponent, KpiComponent, DialogoComponent, TendenciaComponent, TablaComponent, CeldaDirective, EtiquetaPipe, NumPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="titulo">
@@ -123,11 +123,11 @@ export class EmbalsesPage {
   private readonly idRuta = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id'))));
   protected readonly sel = computed(() => {
     const l = this.consola.embalses();
-    return l.find((e) => e.embalse.id === this.idRuta()) ?? l[0] ?? null;
+    return l.find((e) => e.embalse.id === this.idRuta()) ?? l.at(0) ?? null;
   });
   protected readonly sensoresSel = computed(() => this.consola.sensores().filter((s) => s.embalseId === this.sel()?.embalse.id));
   protected readonly sensorId = signal<string | null>(null);
-  protected readonly sensorSel = computed(() => this.sensoresSel().find((s) => s.id === this.sensorId()) ?? this.sensoresSel()[0] ?? null);
+  protected readonly sensorSel = computed(() => this.sensoresSel().find((s) => s.id === this.sensorId()) ?? this.sensoresSel().at(0) ?? null);
   protected readonly rango = signal('24h');
   protected readonly rangoSel = computed(() => RANGOS.find((r) => r.clave === this.rango())!);
   protected readonly serie = signal<SerieTendencia[]>([]);

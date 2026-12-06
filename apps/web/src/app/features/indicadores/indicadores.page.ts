@@ -5,7 +5,7 @@ import { AvisosService } from '../../core/avisos.service';
 import { ConsolaStore } from '../../application/consola.store';
 import { PanelComponent } from '../../shared/ui/panel.component';
 import { BarrasComponent, KpiComponent } from '../../shared/ui/kpi.component';
-import { ETIQUETAS, NumPipe, num } from '../../shared/formato';
+import { ETIQUETAS, num } from '../../shared/formato';
 
 const PERIODOS = [
   { clave: '7d', texto: '7 días', dias: 7 },
@@ -20,7 +20,7 @@ const PERIODOS = [
 @Component({
   selector: 'aq-indicadores',
   standalone: true,
-  imports: [PanelComponent, KpiComponent, BarrasComponent, NumPipe],
+  imports: [PanelComponent, KpiComponent, BarrasComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="titulo">

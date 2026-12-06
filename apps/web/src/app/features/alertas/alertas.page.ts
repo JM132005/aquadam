@@ -10,7 +10,7 @@ import { EstadoComponent } from '../../shared/ui/estado.component';
 import { DialogoComponent } from '../../shared/ui/dialogo.component';
 import { MapaZonasComponent } from '../../shared/ui/mapa-zonas.component';
 import { CeldaDirective, TablaComponent, type Columna } from '../../shared/ui/tabla.component';
-import { EtiquetaPipe, FechaHoraPipe, NumPipe, fechaHora } from '../../shared/formato';
+import { EtiquetaPipe, NumPipe, fechaHora } from '../../shared/formato';
 import { errorDe, validarFormulario } from '../../shared/zod-form';
 
 /**
@@ -20,7 +20,7 @@ import { errorDe, validarFormulario } from '../../shared/zod-form';
 @Component({
   selector: 'aq-alertas',
   standalone: true,
-  imports: [ReactiveFormsModule, PanelComponent, EstadoComponent, DialogoComponent, MapaZonasComponent, TablaComponent, CeldaDirective, EtiquetaPipe, FechaHoraPipe, NumPipe],
+  imports: [ReactiveFormsModule, PanelComponent, EstadoComponent, DialogoComponent, MapaZonasComponent, TablaComponent, CeldaDirective, EtiquetaPipe, NumPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Alertas y evacuación</h1>
