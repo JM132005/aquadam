@@ -10,8 +10,9 @@ import { sha256 } from './sha256';
 describe('Modo demo (MundoSimulado)', () => {
   let mundo: MundoSimulado;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     mundo = new MundoSimulado();
+    await mundo.listo; // la simulación necesita lecturas de nivel ya cargadas
   });
 
   async function actorDe(email: string) {
@@ -21,7 +22,8 @@ describe('Modo demo (MundoSimulado)', () => {
 
   it('[TC-800][RN-02][REQ-C01] rechaza abrir más del 40 % sin evacuación confirmada', async () => {
     const ing = await actorDe('mvera@aquadam.local');
-    const c = [...mundo.compuertas.filas.values()].find((x) => x.codigo === 'RC-CA1')!;
+    // RC-DF1 está al 30 %: ir a 45 % respeta el paso máximo (RN-04) y solo viola RN-02.
+    const c = [...mundo.compuertas.filas.values()].find((x) => x.codigo === 'RC-DF1')!;
     await expectAsync(
       mundo.gc.solicitar.ejecutar({ compuertaId: c.id, aperturaObjetivoPct: 45, justificacion: 'Prueba de límite de apertura', idempotencyKey: crypto.randomUUID() }, ing),
     ).toBeRejectedWith(jasmine.objectContaining({ codigo: 'APERTURA_EXCEDE_LIMITE_SIN_EVACUACION' }));

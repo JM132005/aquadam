@@ -20,7 +20,8 @@ describe('SesionStore', () => {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
-        provideRouter([]),
+        // Al cerrar sesión la app navega a /acceso: la ruta debe existir en la prueba.
+        provideRouter([{ path: 'acceso', children: [] }]),
         { provide: AuthPort, useValue: { login: async () => sesion, refrescar: async () => { throw new Error('sin cookie'); }, logout: async () => undefined } },
         { provide: TiempoRealPort, useValue: tiempoReal },
       ],

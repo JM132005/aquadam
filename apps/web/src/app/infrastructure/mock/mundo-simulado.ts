@@ -111,6 +111,7 @@ export class MundoSimulado {
     ejecutar: EjecutarManiobraService; ack: ConfirmarEjecucionService; manual: ConfirmarAperturaManualService;
     cerrar: CerrarManiobraService; vigilar: VigilarManiobrasService; consultas: ConsultarManiobrasService; compuertas: ConsultarCompuertasService;
   };
+    readonly listo: Promise<void>;
 
   private readonly fisica: Fisica[];
   private tSimH = 0;
@@ -263,7 +264,7 @@ export class MundoSimulado {
     // Gancho para pruebas e2e (solo existe en modo demo): permite fijar el escenario de fallos.
     (globalThis as Record<string, unknown>)['__aquadamDemo'] = { caos: this.caos };
 
-    void this.precargarHistoria().then(() => {
+      this.listo = this.precargarHistoria().then(() => {
       setInterval(() => void this.tick(), TICK_MS);
       setInterval(() => void this.gc.vigilar.ejecutar(), 5000);
     });
