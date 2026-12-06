@@ -1,0 +1,102 @@
+# Pipeline de integración continua (Fase 7 / 14.7 / 14.8)
+# Cada ejecución publica un paquete de evidencia con: commit, rama/tag, ambiente,
+# resultados de pruebas, cobertura, chequeo de arquitectura, escaneo de secretos y matriz de trazabilidad.
+name: ci
+
+on:
+  push:
+    branches: [main, develop, "feature/**", "hotfix/**", "release/**"]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: aquadam_test
+          POSTGRES_USER: aquadam
+          POSTGRES_PASSWORD: test-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U aquadam" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://aquadam:test-only-password@localhost:5432/aquadam_test
+      NODE_ENV: test
+      JWT_ACCESS_SECRET: ci-only-secret-not-used-anywhere-else-000000000000
+      INGEST_HMAC_SECRET: ci-ingest
+      ACTUATOR_HMAC_SECRET: ci-actuator
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - name: Escaneo de secretos (14.4 — sin secretos en el repo)
+        uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @aquadam/contracts build
+
+      - name: Arquitectura hexagonal (RNF-10)
+        run: pnpm arch:check | tee reports-arch.txt
+
+      - name: Pruebas de dominio y aplicación (unitarias)
+        run: pnpm --filter @aquadam/api test:domain
+
+      - name: Migraciones + pruebas de integración API
+        run: |
+          pnpm --filter @aquadam/api exec prisma migrate deploy
+          pnpm --filter @aquadam/api test:integration
+
+      - name: Pruebas unitarias web
+        run: pnpm --filter @aquadam/web test:ci
+
+      - name: Matriz de trazabilidad (RNF-11)
+        run: pnpm trace:matrix
+
+      - name: Empaquetar evidencia de la ejecución (RNF-13)
+        if: always()
+        run: |
+          mkdir -p evidence
+          cat > evidence/run.json <<EOF
+          { "commit": "${{ github.sha }}", "ref": "${{ github.ref_name }}",
+            "run": "${{ github.run_id }}", "environment": "ci-test",
+            "fecha": "$(date -u +%FT%TZ)" }
+          EOF
+          cp -r apps/api/reports evidence/api 2>/dev/null || true
+          cp -r apps/web/coverage evidence/web-coverage 2>/dev/null || true
+          cp reports-arch.txt evidence/ 2>/dev/null || true
+          cp -r reports/trace evidence/trace 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencia-${{ github.ref_name }}-${{ github.sha }}
+          path: evidence/
+          retention-days: 90
+
+  e2e-web:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @aquadam/contracts build
+      - run: pnpm exec playwright install --with-deps chromium firefox
+      - name: E2E en Chromium y Firefox (RNF-08) contra adaptadores mock
+        run: pnpm test:e2e
+        env: { E2E_VERSION: "${{ github.ref_name }}@${{ github.sha }}" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencia-e2e-${{ github.ref_name }}-${{ github.sha }}
+          path: |
+            tests/e2e-web/playwright-report/
+            docs/evidencias/e2e/

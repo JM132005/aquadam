@@ -1,0 +1,31 @@
+{
+  "name": "aquadam-control",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AquaDam Control — Monitoreo de represas, compuertas y alerta temprana de inundaciones",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "test:domain": "pnpm --filter @aquadam/api test:domain",
+    "test:e2e": "playwright test -c tests/e2e-web/playwright.config.ts",
+    "arch:check": "depcruise apps/api/src --config .dependency-cruiser.cjs",
+    "trace:matrix": "tsx scripts/trace-matrix.ts",
+    "secrets:scan": "gitleaks detect --no-banner --redact",
+    "db:up": "docker compose -f infra/compose.dev.yml up -d db",
+    "sim": "pnpm --filter @aquadam/simulator start"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "dependency-cruiser": "^16.8.0",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "turbo": "^2.3.3",
+    "typescript": "~5.8.3"
+  }
+}

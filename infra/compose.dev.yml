@@ -1,0 +1,43 @@
+# Ambiente de DESARROLLO (14.4: ambientes diferenciables)
+# Uso: docker compose -f infra/compose.dev.yml --env-file .env up
+name: aquadam-dev
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: aquadam
+      POSTGRES_USER: aquadam
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD en .env}
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aquadam"]
+      interval: 5s
+      retries: 10
+
+  simulator:
+    build: { context: .., dockerfile: infra/docker/simulator.Dockerfile }
+    environment:
+      API_URL: http://api:3000
+      INGEST_HMAC_SECRET: ${INGEST_HMAC_SECRET}
+      ACTUATOR_HMAC_SECRET: ${ACTUATOR_HMAC_SECRET}
+      ACTUATOR_PORT: 4100
+    ports: ["4100:4100"]
+    depends_on: [api]
+    volumes:
+      - ../apps/simulator/out:/app/out
+
+  api:
+    build: { context: .., dockerfile: infra/docker/api.Dockerfile }
+    env_file: ../.env
+    environment:
+      DATABASE_URL: postgresql://aquadam:${DB_PASSWORD}@db:5432/aquadam
+      ACTUATOR_URL: http://simulator:4100
+    ports: ["3000:3000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:

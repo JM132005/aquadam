@@ -1,0 +1,11 @@
+{
+  "name": "@aquadam/simulator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Simulador de sensores hidrológicos y del actuador de compuertas, con inyección de fallos controlada (RNF-05, RNF-12). Sin dependencias.",
+  "scripts": {
+    "start": "node src/main.mjs",
+    "test": "node --test src/"
+  }
+}

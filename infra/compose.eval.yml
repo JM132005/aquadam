@@ -1,0 +1,35 @@
+# Ambiente de la VERSIÓN EVALUADA. Las imágenes se construyen desde un tag de línea base.
+# Uso: AQUADAM_VERSION=v1.0.0 docker compose -f infra/compose.eval.yml up -d
+# La versión queda expuesta en GET /health/live -> { version, commit } (14.4: identificación inequívoca).
+name: aquadam-eval
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: aquadam
+      POSTGRES_USER: aquadam
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes: [pgdata-eval:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aquadam"]
+      interval: 5s
+      retries: 10
+
+  api:
+    image: aquadam/api:${AQUADAM_VERSION:?Indique el tag evaluado}
+    env_file: ../.env
+    environment:
+      NODE_ENV: evaluation
+      DATABASE_URL: postgresql://aquadam:${DB_PASSWORD}@db:5432/aquadam
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["3000:3000"]
+    restart: unless-stopped
+
+  web:
+    image: aquadam/web:${AQUADAM_VERSION:?}
+    ports: ["8080:80"]
+    depends_on: [api]
+
+volumes:
+  pgdata-eval:

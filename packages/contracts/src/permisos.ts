@@ -1,0 +1,77 @@
+import type { RolCodigo } from './enums';
+
+/**
+ * Permisos finos (RF-02). El backend los verifica en cada caso de uso;
+ * la web y el móvil solo los usan para mostrar u ocultar opciones.
+ */
+export const PERMISOS = [
+  'SEMAFORO_VER',
+  'TABLERO_VER',
+  'LECTURAS_VER',
+  'SENSORES_GESTIONAR',
+  'UMBRALES_GESTIONAR',
+  'MANIOBRA_SOLICITAR',
+  'MANIOBRA_SIMULAR',
+  'MANIOBRA_AUTORIZAR',
+  'MANIOBRA_EJECUTAR',
+  'MANIOBRA_CANCELAR',
+  'MANIOBRA_CONFIRMAR_MANUAL',
+  'ALERTA_EMITIR',
+  'ALERTA_CONFIRMAR',
+  'ALERTA_VER',
+  'SUSCRIPCION_GESTIONAR',
+  'REPORTE_CIUDADANO_CREAR',
+  'REPORTE_CIUDADANO_VALIDAR',
+  'INSPECCION_EJECUTAR',
+  'INSPECCION_PROGRAMAR',
+  'PLAN_CONTINGENCIA_ACTIVAR',
+  'USUARIOS_GESTIONAR',
+  'AUDITORIA_VER',
+  'INDICADORES_VER',
+] as const;
+export type Permiso = (typeof PERMISOS)[number];
+
+/**
+ * Matriz rol → permisos por defecto (se siembra en la tabla `roles.permisos`).
+ * Segregación de funciones: ADMIN configura pero no opera compuertas; INGENIERO opera pero no gestiona usuarios.
+ */
+export const PERMISOS_POR_ROL: Record<RolCodigo, readonly Permiso[]> = {
+  VISITANTE: ['SEMAFORO_VER'],
+  CIUDADANO: ['SEMAFORO_VER', 'ALERTA_VER', 'SUSCRIPCION_GESTIONAR', 'REPORTE_CIUDADANO_CREAR'],
+  OPERADOR: [
+    'SEMAFORO_VER',
+    'LECTURAS_VER',
+    'ALERTA_VER',
+    'INSPECCION_EJECUTAR',
+    'MANIOBRA_CONFIRMAR_MANUAL',
+    'SENSORES_GESTIONAR',
+  ],
+  INGENIERO: [
+    'SEMAFORO_VER',
+    'TABLERO_VER',
+    'LECTURAS_VER',
+    'MANIOBRA_SOLICITAR',
+    'MANIOBRA_SIMULAR',
+    'MANIOBRA_AUTORIZAR',
+    'MANIOBRA_EJECUTAR',
+    'MANIOBRA_CANCELAR',
+    'ALERTA_EMITIR',
+    'ALERTA_CONFIRMAR',
+    'ALERTA_VER',
+    'REPORTE_CIUDADANO_VALIDAR',
+    'INSPECCION_PROGRAMAR',
+    'PLAN_CONTINGENCIA_ACTIVAR',
+    'INDICADORES_VER',
+  ],
+  ADMIN: [
+    'SEMAFORO_VER',
+    'TABLERO_VER',
+    'LECTURAS_VER',
+    'UMBRALES_GESTIONAR',
+    'SENSORES_GESTIONAR',
+    'USUARIOS_GESTIONAR',
+    'AUDITORIA_VER',
+    'INDICADORES_VER',
+    'ALERTA_VER',
+  ],
+};

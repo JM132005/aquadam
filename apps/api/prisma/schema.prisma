@@ -1,0 +1,432 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// AquaDam Control — modelo de datos (CI-DB-01)
+// Línea base LB-1: 15 tablas. La tabla 16 (mfa_tokens) entra con RFC-001 → LB-2.
+// Restricciones que Prisma no expresa (CHECK, índices parciales, PostGIS) están en
+// prisma/migrations/0001_init/restricciones.sql y se aplican en la migración inicial.
+// ─────────────────────────────────────────────────────────────────────────────
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis]
+}
+
+enum RolCodigo {
+  VISITANTE
+  CIUDADANO
+  OPERADOR
+  INGENIERO
+  ADMIN
+}
+
+enum EstadoUsuario {
+  ACTIVO
+  BLOQUEADO
+  SUSPENDIDO
+}
+
+enum TipoSensor {
+  NIVEL
+  CAUDAL
+  PRECIPITACION
+  PIEZOMETRO
+  SISMICO
+}
+
+enum EstadoSensor {
+  OK
+  DEGRADADO
+  FALLA
+  MANTENIMIENTO
+}
+
+enum CalidadLectura {
+  VALIDA
+  SOSPECHOSA
+  DESCARTADA
+}
+
+enum NivelSemaforo {
+  VERDE
+  AMARILLO
+  NARANJA
+  ROJO
+}
+
+enum EstadoCompuerta {
+  OPERATIVA
+  EN_MANIOBRA
+  FUERA_SERVICIO
+}
+
+enum EstadoManiobra {
+  SOLICITADA
+  SIMULADA
+  AUTORIZADA
+  EN_EJECUCION
+  EJECUTADA
+  REQUIERE_MANUAL
+  CONFIRMADA_MANUAL
+  RECHAZADA
+  CANCELADA
+}
+
+enum ModoManiobra {
+  REMOTO
+  MANUAL_RESPALDO
+}
+
+enum NivelRiesgoZona {
+  BAJO
+  MEDIO
+  ALTO
+}
+
+enum EstadoAlerta {
+  EMITIDA
+  CONFIRMADA
+  CERRADA
+  CANCELADA
+}
+
+enum EstadoReporte {
+  RECIBIDO
+  VALIDADO
+  DESCARTADO
+}
+
+enum EstadoPlan {
+  BORRADOR
+  VIGENTE
+  ACTIVADO
+  CERRADO
+}
+
+enum ResultadoAuditoria {
+  OK
+  DENEGADO
+  ERROR
+}
+
+// 1 ─ roles (RF-02)
+model Rol {
+  id          String    @id @default(uuid()) @db.Uuid
+  codigo      RolCodigo @unique
+  nombre      String    @db.VarChar(60)
+  descripcion String?   @db.VarChar(300)
+  permisos    Json      @default("[]")
+  usuarios    Usuario[]
+
+  @@map("roles")
+}
+
+// 2 ─ usuarios (RF-01, RF-03, RN-11)
+model Usuario {
+  id                String        @id @default(uuid()) @db.Uuid
+  nombre            String        @db.VarChar(120)
+  email             String        @unique @db.VarChar(160)
+  telefono          String?       @db.VarChar(20)
+  passwordHash      String        @map("password_hash")
+  rolId             String        @map("rol_id") @db.Uuid
+  rol               Rol           @relation(fields: [rolId], references: [id])
+  estado            EstadoUsuario @default(ACTIVO)
+  intentosFallidos  Int           @default(0) @map("intentos_fallidos")
+  bloqueadoHasta    DateTime?     @map("bloqueado_hasta")
+  ultimoAcceso      DateTime?     @map("ultimo_acceso")
+  /// Hash SHA-256 del refresh token vigente (la sesión). Ver decisión en docs (sin tabla de sesiones).
+  refreshTokenHash  String?       @map("refresh_token_hash")
+  refreshExpiraEn   DateTime?     @map("refresh_expira_en")
+  /// Se incrementa al cerrar sesión o cambiar rol: invalida todos los tokens emitidos antes.
+  tokenVersion      Int           @default(0) @map("token_version")
+  version           Int           @default(0)
+  creadoEn          DateTime      @default(now()) @map("creado_en")
+  actualizadoEn     DateTime      @updatedAt @map("actualizado_en")
+
+  maniobrasSolicitadas  Maniobra[]          @relation("solicitante")
+  maniobrasAutorizadas  Maniobra[]          @relation("autorizador")
+  maniobrasConfirmadas  Maniobra[]          @relation("confirmador_manual")
+  suscripciones         CiudadanoSuscrito[]
+  alertasEmitidas       AlertaEvacuacion[]
+  reportes              ReporteCiudadano[]  @relation("reportante")
+  reportesValidados     ReporteCiudadano[]  @relation("validador")
+  inspecciones          InspeccionCampo[]
+  planesActivados       PlanContingencia[]
+
+  @@index([rolId])
+  @@map("usuarios")
+}
+
+// 3 ─ embalses
+model Embalse {
+  id                  String   @id @default(uuid()) @db.Uuid
+  codigo              String   @unique @db.VarChar(20)
+  nombre              String   @db.VarChar(120)
+  rio                 String   @db.VarChar(120)
+  cotaCoronacionM     Decimal  @map("cota_coronacion_m") @db.Decimal(8, 2)
+  cotaCriticaM        Decimal  @map("cota_critica_m") @db.Decimal(8, 2)
+  nivelMinOperacionM  Decimal  @map("nivel_min_operacion_m") @db.Decimal(8, 2)
+  capacidadHm3        Decimal  @map("capacidad_hm3") @db.Decimal(10, 2)
+  /// Curva cota-volumen simplificada: [{cotaM, volumenHm3}]
+  curvaCotaVolumen    Json     @map("curva_cota_volumen")
+  latitud             Decimal  @db.Decimal(9, 6)
+  longitud            Decimal  @db.Decimal(9, 6)
+  creadoEn            DateTime @default(now()) @map("creado_en")
+
+  compuertas  Compuerta[]
+  sensores    SensorNivel[]
+  umbrales    UmbralAlerta[]
+  zonas       ZonaRiesgo[]
+  planes      PlanContingencia[]
+
+  @@map("embalses")
+}
+
+// 4 ─ compuertas (RN-01, RN-13, bloqueo optimista)
+model Compuerta {
+  id          String          @id @default(uuid()) @db.Uuid
+  codigo      String          @unique @db.VarChar(20)
+  embalseId   String          @map("embalse_id") @db.Uuid
+  embalse     Embalse         @relation(fields: [embalseId], references: [id])
+  tipo        String          @db.VarChar(40)
+  aperturaPct Int             @default(0) @map("apertura_pct")
+  estado      EstadoCompuerta @default(OPERATIVA)
+  anchoM      Decimal         @map("ancho_m") @db.Decimal(6, 2)
+  alturaMaxM  Decimal         @map("altura_max_m") @db.Decimal(6, 2)
+  cotaUmbralM Decimal         @map("cota_umbral_m") @db.Decimal(8, 2)
+  coefDescarga Decimal        @default(0.61) @map("coef_descarga") @db.Decimal(4, 3)
+  version     Int             @default(0)
+  actualizadoEn DateTime      @updatedAt @map("actualizado_en")
+
+  maniobras    Maniobra[]
+  inspecciones InspeccionCampo[]
+
+  @@index([embalseId])
+  @@map("compuertas")
+}
+
+// 5 ─ sensores_nivel
+model SensorNivel {
+  id              String       @id @default(uuid()) @db.Uuid
+  codigo          String       @unique @db.VarChar(40)
+  embalseId       String       @map("embalse_id") @db.Uuid
+  embalse         Embalse      @relation(fields: [embalseId], references: [id])
+  tipo            TipoSensor
+  unidad          String       @db.VarChar(10)
+  estado          EstadoSensor @default(OK)
+  rangoMin        Decimal      @map("rango_min") @db.Decimal(10, 3)
+  rangoMax        Decimal      @map("rango_max") @db.Decimal(10, 3)
+  /// Máxima variación aceptada entre lecturas consecutivas (RN-09)
+  saltoMaximo     Decimal      @map("salto_maximo") @db.Decimal(10, 3)
+  ultimoHeartbeat DateTime?    @map("ultimo_heartbeat")
+  ultimoValor     Decimal?     @map("ultimo_valor") @db.Decimal(10, 3)
+  instaladoEn     DateTime     @default(now()) @map("instalado_en")
+
+  lecturas     LecturaHidrologica[]
+  inspecciones InspeccionCampo[]
+
+  @@index([embalseId, tipo])
+  @@map("sensores_nivel")
+}
+
+// 6 ─ lecturas_hidrologicas (alta frecuencia)
+model LecturaHidrologica {
+  id        BigInt         @id @default(autoincrement())
+  sensorId  String         @map("sensor_id") @db.Uuid
+  sensor    SensorNivel    @relation(fields: [sensorId], references: [id])
+  ts        DateTime
+  valor     Decimal        @db.Decimal(10, 3)
+  calidad   CalidadLectura @default(VALIDA)
+  recibidaEn DateTime      @default(now()) @map("recibida_en")
+
+  @@unique([sensorId, ts])
+  @@index([sensorId, ts(sort: Desc)])
+  @@map("lecturas_hidrologicas")
+}
+
+// 7 ─ umbrales_alerta
+model UmbralAlerta {
+  id           String        @id @default(uuid()) @db.Uuid
+  embalseId    String        @map("embalse_id") @db.Uuid
+  embalse      Embalse       @relation(fields: [embalseId], references: [id])
+  nivel        NivelSemaforo
+  valorMinM    Decimal       @map("valor_min_m") @db.Decimal(8, 2)
+  valorMaxM    Decimal       @map("valor_max_m") @db.Decimal(8, 2)
+  vigenteDesde DateTime      @default(now()) @map("vigente_desde")
+  vigenteHasta DateTime?     @map("vigente_hasta")
+
+  @@index([embalseId, vigenteDesde])
+  @@map("umbrales_alerta")
+}
+
+// 8 ─ maniobras_compuertas (RF-06 — proceso crítico)
+model Maniobra {
+  id                   String         @id @default(uuid()) @db.Uuid
+  compuertaId          String         @map("compuerta_id") @db.Uuid
+  compuerta            Compuerta      @relation(fields: [compuertaId], references: [id])
+  aperturaAnteriorPct  Int            @map("apertura_anterior_pct")
+  aperturaObjetivoPct  Int            @map("apertura_objetivo_pct")
+  estado               EstadoManiobra @default(SOLICITADA)
+  modo                 ModoManiobra   @default(REMOTO)
+  justificacion        String         @db.VarChar(500)
+  idempotencyKey       String         @unique @map("idempotency_key") @db.Uuid
+  solicitadaPorId      String         @map("solicitada_por") @db.Uuid
+  solicitadaPor        Usuario        @relation("solicitante", fields: [solicitadaPorId], references: [id])
+  autorizadaPorId      String?        @map("autorizada_por") @db.Uuid
+  autorizadaPor        Usuario?       @relation("autorizador", fields: [autorizadaPorId], references: [id])
+  autorizadaEn         DateTime?      @map("autorizada_en")
+  caudalSimuladoM3s    Decimal?       @map("caudal_simulado_m3s") @db.Decimal(10, 3)
+  simuladaEn           DateTime?      @map("simulada_en")
+  ejecucionIniciadaEn  DateTime?      @map("ejecucion_iniciada_en")
+  finalizadaEn         DateTime?      @map("finalizada_en")
+  confirmadaManualPorId String?       @map("confirmada_manual_por") @db.Uuid
+  confirmadaManualPor  Usuario?       @relation("confirmador_manual", fields: [confirmadaManualPorId], references: [id])
+  motivo               String?        @db.VarChar(500)
+  version              Int            @default(0)
+  creadaEn             DateTime       @default(now()) @map("creada_en")
+  actualizadaEn        DateTime       @updatedAt @map("actualizada_en")
+
+  @@index([compuertaId, estado])
+  @@index([estado, ejecucionIniciadaEn])
+  @@map("maniobras_compuertas")
+}
+
+// 9 ─ zonas_riesgo (PostGIS)
+model ZonaRiesgo {
+  id                String                                 @id @default(uuid()) @db.Uuid
+  nombre            String                                 @db.VarChar(120)
+  embalseId         String                                 @map("embalse_id") @db.Uuid
+  embalse           Embalse                                @relation(fields: [embalseId], references: [id])
+  nivelRiesgo       NivelRiesgoZona                        @map("nivel_riesgo")
+  poblacionEstimada Int                                    @map("poblacion_estimada")
+  distanciaPresaKm  Decimal                                @map("distancia_presa_km") @db.Decimal(6, 2)
+  cotaTerrenoM      Decimal                                @map("cota_terreno_m") @db.Decimal(8, 2)
+  geom              Unsupported("geometry(Polygon, 4326)")
+  rutasEvacuacion   Json                                   @default("[]") @map("rutas_evacuacion")
+
+  alertas AlertaEvacuacion[]
+
+  @@map("zonas_riesgo")
+}
+
+// 10 ─ ciudadanos_suscritos (RF-13; ubicación = dato personal, RNF-02)
+model CiudadanoSuscrito {
+  id         String                              @id @default(uuid()) @db.Uuid
+  usuarioId  String                              @map("usuario_id") @db.Uuid
+  usuario    Usuario                             @relation(fields: [usuarioId], references: [id])
+  ubicacion  Unsupported("geometry(Point, 4326)")
+  radioM     Int                                 @default(2000) @map("radio_m")
+  pushToken  String?                             @map("push_token")
+  activo     Boolean                             @default(true)
+  creadoEn   DateTime                            @default(now()) @map("creado_en")
+
+  @@index([usuarioId])
+  @@map("ciudadanos_suscritos")
+}
+
+// 11 ─ alertas_evacuacion (RN-10)
+model AlertaEvacuacion {
+  id            String        @id @default(uuid()) @db.Uuid
+  zonaId        String        @map("zona_id") @db.Uuid
+  zona          ZonaRiesgo    @relation(fields: [zonaId], references: [id])
+  nivel         NivelSemaforo
+  mensaje       String        @db.VarChar(400)
+  estado        EstadoAlerta  @default(EMITIDA)
+  emitidaPorId  String        @map("emitida_por") @db.Uuid
+  emitidaPor    Usuario       @relation(fields: [emitidaPorId], references: [id])
+  emitidaEn     DateTime      @default(now()) @map("emitida_en")
+  confirmadaEn  DateTime?     @map("confirmada_en")
+  cerradaEn     DateTime?     @map("cerrada_en")
+  enviados      Int           @default(0)
+  entregados    Int           @default(0)
+  justificacion String?       @db.VarChar(500)
+  version       Int           @default(0)
+
+  @@index([zonaId, estado])
+  @@map("alertas_evacuacion")
+}
+
+// 12 ─ reportes_ciudadanos (P6 — fase móvil)
+model ReporteCiudadano {
+  id           String                              @id @default(uuid()) @db.Uuid
+  usuarioId    String                              @map("usuario_id") @db.Uuid
+  usuario      Usuario                             @relation("reportante", fields: [usuarioId], references: [id])
+  ubicacion    Unsupported("geometry(Point, 4326)")
+  descripcion  String                              @db.VarChar(500)
+  fotoUrl      String?                             @map("foto_url")
+  estado       EstadoReporte                       @default(RECIBIDO)
+  validadoPorId String?                            @map("validado_por") @db.Uuid
+  validadoPor  Usuario?                            @relation("validador", fields: [validadoPorId], references: [id])
+  creadoEn     DateTime                            @default(now()) @map("creado_en")
+
+  @@index([estado, creadoEn])
+  @@map("reportes_ciudadanos")
+}
+
+// 13 ─ inspecciones_campo (P7 — fase móvil)
+model InspeccionCampo {
+  id                    String       @id @default(uuid()) @db.Uuid
+  operadorId            String       @map("operador_id") @db.Uuid
+  operador              Usuario      @relation(fields: [operadorId], references: [id])
+  sensorId              String?      @map("sensor_id") @db.Uuid
+  sensor                SensorNivel? @relation(fields: [sensorId], references: [id])
+  compuertaId           String?      @map("compuerta_id") @db.Uuid
+  compuerta             Compuerta?   @relation(fields: [compuertaId], references: [id])
+  programadaPara        DateTime     @map("programada_para")
+  ejecutadaEn           DateTime?    @map("ejecutada_en")
+  checklist             Json         @default("[]")
+  resultado             String?      @db.VarChar(40)
+  observaciones         String?      @db.VarChar(500)
+  fotoUrl               String?      @map("foto_url")
+  latitud               Decimal?     @db.Decimal(9, 6)
+  longitud              Decimal?     @db.Decimal(9, 6)
+  /// Referencia a la maniobra confirmada manualmente (P3)
+  maniobraId            String?      @map("maniobra_id") @db.Uuid
+
+  @@index([operadorId, programadaPara])
+  @@map("inspecciones_campo")
+}
+
+// 14 ─ planes_contingencia (P8)
+model PlanContingencia {
+  id              String        @id @default(uuid()) @db.Uuid
+  embalseId       String        @map("embalse_id") @db.Uuid
+  embalse         Embalse       @relation(fields: [embalseId], references: [id])
+  nombre          String        @db.VarChar(160)
+  nivelActivacion NivelSemaforo @map("nivel_activacion")
+  acciones        Json          @default("[]")
+  estado          EstadoPlan    @default(BORRADOR)
+  activadoPorId   String?       @map("activado_por") @db.Uuid
+  activadoPor     Usuario?      @relation(fields: [activadoPorId], references: [id])
+  activadoEn      DateTime?     @map("activado_en")
+
+  @@map("planes_contingencia")
+}
+
+// 15 ─ audit_logs (RF-10; cadena de hashes, solo inserción)
+model AuditLog {
+  id         String             @id @default(uuid()) @db.Uuid
+  secuencia  BigInt             @unique @default(autoincrement())
+  ts         DateTime           @default(now())
+  actorId    String?            @map("actor_id") @db.Uuid
+  actorNombre String            @map("actor_nombre") @db.VarChar(120)
+  actorRol   String             @map("actor_rol") @db.VarChar(20)
+  accion     String             @db.VarChar(60)
+  entidad    String             @db.VarChar(60)
+  entidadId  String?            @map("entidad_id") @db.VarChar(60)
+  resultado  ResultadoAuditoria
+  detalle    Json               @default("{}")
+  ip         String?            @db.VarChar(45)
+  traceId    String?            @map("trace_id") @db.VarChar(40)
+  hashPrevio String             @map("hash_previo") @db.Char(64)
+  hash       String             @unique @db.Char(64)
+
+  @@index([entidad, entidadId])
+  @@index([actorId, ts])
+  @@index([accion, ts])
+  @@map("audit_logs")
+}

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.angular/
+coverage/
+reports/
+*.log
+.env
+.env.*
+!.env.example
+.turbo/
+apps/simulator/out/
+tests/e2e-web/test-results/
+tests/e2e-web/playwright-report/
+.DS_Store

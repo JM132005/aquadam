@@ -1,0 +1,106 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LoginSchema, type LoginInput } from '@aquadam/contracts';
+import { SesionStore } from '../../core/sesion.store';
+import { comoErrorApp } from '../../core/errores';
+import { ReqDirective } from '../../core/traza';
+import { errorDe, validarFormulario } from '../../shared/zod-form';
+import { environment } from '../../../environments/environment';
+import { CLAVE_DEMO, USUARIOS_DEMO } from '../../infrastructure/mock/mundo-simulado';
+import { EtiquetaPipe } from '../../shared/formato';
+
+/** Inicio de sesión (RF-01). Mensaje único para credenciales inválidas: no revela si el correo existe. */
+@Component({
+  selector: 'aq-login',
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink, ReqDirective, EtiquetaPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="fondo">
+      <section class="tarjeta" appReq="RF-01 RN-11">
+        <h1>Consola de operación</h1>
+        <p class="sub">Acceso para personal autorizado de AquaDam Control.</p>
+        @if (motivo === 'expirada') { <p class="aviso" role="status">Su sesión expiró. Inicie sesión de nuevo.</p> }
+        <form [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+          <div class="campo">
+            <label for="email">Correo institucional</label>
+            <input id="email" type="email" formControlName="email" autocomplete="username" [class.invalido]="err('email')" />
+            @if (err('email'); as e) { <span class="error">{{ e }}</span> }
+          </div>
+          <div class="campo">
+            <label for="password">Contraseña</label>
+            <input id="password" type="password" formControlName="password" autocomplete="current-password" [class.invalido]="err('password')" />
+            @if (err('password'); as e) { <span class="error">{{ e }}</span> }
+          </div>
+          @if (error()) { <p class="error-general" role="alert">{{ error() }}</p> }
+          <button class="btn btn-primario ancho" type="submit" [disabled]="enviando()">{{ enviando() ? 'Verificando…' : 'Iniciar sesión' }}</button>
+        </form>
+        <a routerLink="/" class="volver">Ver el estado público de los embalses</a>
+      </section>
+
+      @if (esMock) {
+        <aside class="demo" aria-label="Usuarios de demostración">
+          <h2>Modo demostración</h2>
+          <p>Datos ficticios. Contraseña de todos los usuarios: <code>{{ clave }}</code></p>
+          <ul>
+            @for (u of usuarios; track u.email) {
+              <li><button type="button" class="btn btn-texto" (click)="rellenar(u.email)">{{ u.nombre }}</button><small>{{ u.rol | etiqueta }}</small></li>
+            }
+          </ul>
+        </aside>
+      }
+    </div>
+  `,
+  styles: `
+    .fondo { min-height:100vh; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:24px; padding:24px;
+      background: linear-gradient(var(--planta), var(--planta)), var(--planta); }
+    .tarjeta { width:min(400px, 100%); background:var(--panel); border:1px solid var(--linea); border-radius:var(--radio); padding:28px; }
+    .sub { color:var(--tinta-2); margin:6px 0 18px; }
+    .aviso { background:var(--accion-suave); padding:8px 10px; border-radius:var(--radio); font-size:var(--t-sm); }
+    .error-general { color:var(--critico); font-size:var(--t-sm); }
+    .ancho { width:100%; justify-content:center; }
+    .volver { display:block; margin-top:16px; font-size:var(--t-sm); }
+    .demo { width:min(320px, 100%); font-size:var(--t-sm); background:var(--panel); border:1px dashed var(--linea); border-radius:var(--radio); padding:16px; }
+    .demo p { color:var(--tinta-2); }
+    .demo ul { list-style:none; padding:0; margin:0; }
+    .demo li { display:flex; justify-content:space-between; align-items:center; }
+    .demo small { color:var(--tinta-3); }
+  `,
+})
+export class LoginPage {
+  private readonly sesion = inject(SesionStore);
+  private readonly router = inject(Router);
+  private readonly ruta = inject(ActivatedRoute);
+  protected readonly motivo = this.ruta.snapshot.queryParamMap.get('motivo');
+  protected readonly esMock = environment.adaptadores === 'mock';
+  protected readonly usuarios = USUARIOS_DEMO;
+  protected readonly clave = CLAVE_DEMO;
+  protected readonly enviando = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly form = inject(FormBuilder).nonNullable.group({ email: [''], password: [''] });
+
+  protected err(c: string) {
+    return errorDe(this.form.get(c));
+  }
+
+  protected rellenar(email: string) {
+    this.form.setValue({ email, password: CLAVE_DEMO });
+  }
+
+  protected async entrar() {
+    this.error.set(null);
+    const datos = validarFormulario<LoginInput>(this.form, LoginSchema);
+    if (!datos) return;
+    this.enviando.set(true);
+    try {
+      await this.sesion.iniciar(datos.email, datos.password);
+      const volver = this.ruta.snapshot.queryParamMap.get('volver');
+      await this.router.navigateByUrl(volver?.startsWith('/consola') ? volver : '/consola');
+    } catch (e) {
+      this.error.set(comoErrorApp(e).message);
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+}
