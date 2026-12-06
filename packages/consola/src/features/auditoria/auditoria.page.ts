@@ -64,6 +64,8 @@ import { FechaHoraPipe, NumPipe, fechaHora } from '../../shared/formato';
     .filtros { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; } .filtros .campo { margin:0; }
     dl { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px 16px; margin:0; font-size:var(--t-sm); }
     dl .ancho { grid-column: span 4; } dt { color:var(--tinta-3); font-size:var(--t-xs); } dd { margin:0; }
+    /* Teléfono (ADR-09 paso 5): diseño para menos de 600 px */
+    @media (max-width: 600px) { dl { grid-template-columns:1fr 1fr; } dl .ancho { grid-column: span 2; } }
     pre { margin:0; font-size:var(--t-xs); white-space:pre-wrap; background:var(--panel-alto); padding:8px; border-radius:var(--radio); }
     .hash { font-size:var(--t-xs); word-break:break-all; color:var(--tinta-2); }
     .ayuda { color:var(--tinta-3); }

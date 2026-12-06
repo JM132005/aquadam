@@ -64,6 +64,8 @@ import { AsistenteManiobraComponent } from './asistente-maniobra.component';
     .txt small { display:block; color:var(--tinta-3); font-size:var(--t-xs); }
     .pct { font-size:var(--t-md); }
     .ayuda { color:var(--tinta-3); }
+    /* Teléfono (ADR-09 paso 5): diseño para menos de 600 px */
+    @media (max-width: 600px) { .lista li { grid-template-columns: 14px minmax(0, 1fr) auto auto; gap:8px; } }
   `,
 })
 export class CompuertasPage {

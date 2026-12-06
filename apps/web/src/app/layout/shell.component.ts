@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import type { Permiso } from '@aquadam/contracts';
 import {
   AvisosService,
   ConsolaStore,
@@ -8,31 +7,12 @@ import {
   EtiquetaPipe,
   HaceCuantoPipe,
   IconoComponent,
+  MENU_CONSOLA,
   SesionStore,
   TemaService,
   TrazaService,
 } from '@aquadam/consola';
 import { environment } from '../../environments/environment';
-
-interface Entrada {
-  ruta: string;
-  texto: string;
-  icono: string;
-  permiso: Permiso;
-  req: string;
-}
-
-const MENU: Entrada[] = [
-  { ruta: '/consola/tablero', texto: 'Tablero', icono: 'tablero', permiso: 'TABLERO_VER', req: 'RF-12' },
-  { ruta: '/consola/embalses', texto: 'Embalses y sensores', icono: 'presa', permiso: 'LECTURAS_VER', req: 'RF-11' },
-  { ruta: '/consola/compuertas', texto: 'Compuertas', icono: 'compuerta', permiso: 'LECTURAS_VER', req: 'RF-06' },
-  { ruta: '/consola/maniobras', texto: 'Maniobras', icono: 'maniobra', permiso: 'TABLERO_VER', req: 'RF-06 RF-11' },
-  { ruta: '/consola/simulacion', texto: 'Simulación de caudales', icono: 'ola', permiso: 'MANIOBRA_SIMULAR', req: 'RF-04' },
-  { ruta: '/consola/alertas', texto: 'Alertas y evacuación', icono: 'alerta', permiso: 'ALERTA_VER', req: 'RF-13' },
-  { ruta: '/consola/indicadores', texto: 'Indicadores', icono: 'indicadores', permiso: 'INDICADORES_VER', req: 'RF-12' },
-  { ruta: '/consola/usuarios', texto: 'Usuarios', icono: 'usuarios', permiso: 'USUARIOS_GESTIONAR', req: 'RF-03' },
-  { ruta: '/consola/auditoria', texto: 'Auditoría', icono: 'auditoria', permiso: 'AUDITORIA_VER', req: 'RF-10' },
-];
 
 /**
  * Marco de la consola: barra de alarmas SIEMPRE visible arriba (lo más grave primero),
@@ -189,7 +169,7 @@ export class ShellComponent {
   protected readonly menuAbierto = signal(false);
   protected readonly verAlarmas = signal(false);
 
-  protected readonly menu = computed(() => MENU.filter((e) => this.sesion.tiene(e.permiso)));
+  protected readonly menu = computed(() => MENU_CONSOLA.filter((e) => this.sesion.tiene(e.permiso)));
   protected readonly alarmaPrincipal = computed(() => this.consola.alarmas().at(0) ?? null);
   protected readonly textoConexion = computed(() =>
     ({ CONECTADO: 'En vivo', RECONECTANDO: 'Reconectando…', DESCONECTADO: 'Sin conexión en vivo' })[this.consola.conexion()],

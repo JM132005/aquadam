@@ -104,6 +104,8 @@ const RANGOS = [
     .pestanas button:focus-visible, .seg button:focus-visible { outline:2px solid var(--accion); }
     .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:12px; }
     .controles { display:flex; gap:8px; align-items:center; }
+    /* Teléfono (ADR-09 paso 5): diseño para menos de 600 px */
+    @media (max-width: 600px) { .controles { flex-wrap:wrap; } }
     .sel { font:inherit; padding:6px 8px; border:1px solid var(--linea); border-radius:var(--radio); background:var(--panel-alto); color:var(--tinta); }
     .dos { display:grid; grid-template-columns: 2fr 1fr; gap:12px; margin-top:12px; }
     @media (max-width: 1000px) { .dos { grid-template-columns: 1fr; } }

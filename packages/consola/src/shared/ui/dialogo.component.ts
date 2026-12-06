@@ -26,6 +26,13 @@ import { IconoComponent } from './icono.component';
     header { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--linea-suave); }
     .cuerpo { padding:16px; }
     footer { display:flex; justify-content:flex-end; gap:var(--esp-2); padding:12px 16px; border-top:1px solid var(--linea-suave); }
+    /* Teléfono (ADR-09 paso 5): diálogo a pantalla completa bajo 600 px */
+    @media (max-width: 600px) {
+      dialog { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; margin:0; border:0; border-radius:0; display:flex; flex-direction:column; }
+      dialog:not([open]) { display:none; }
+      .cuerpo { flex:1; overflow:auto; }
+      footer { flex-wrap:wrap; }
+    }
   `,
 })
 export class DialogoComponent {
