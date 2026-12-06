@@ -31,6 +31,14 @@ Principio del curso: «lo que no tiene evidencia, no existe». Todo cambio debe 
 - Commits: `tipo(módulo): descripción [ID]` (Conventional Commits en español).
 - Ramas: `feature/RF-xx-…`, `hotfix/RFC-xxx-…`. Tags `vX.Y.Z` = líneas base.
 
+## Ramas (flujo de trabajo)
+
+- **Nunca** commit directo en `main` ni en `develop`.
+- Una rama `feature/<ID>-<tema>` por tarea (p. ej. `feature/RF-06-maniobra`), creada desde `develop`.
+- Commits pequeños y separados por tema, con el formato de commits de arriba.
+- Al terminar: merge a `develop` con `git merge --no-ff` y borrar la rama `feature/…`.
+- **Solo el responsable del proyecto** hace merge a `main` y crea los tags `vX.Y.Z`. Claude Code no toca `main` ni crea tags.
+
 ## Comandos (desde la raíz)
 
 | Qué | Comando |
@@ -38,11 +46,12 @@ Principio del curso: «lo que no tiene evidencia, no existe». Todo cambio debe 
 | Web demo (sin BD) | `pnpm --filter @aquadam/web dev` |
 | Web contra API | `pnpm --filter @aquadam/web dev:api` |
 | API | `cd apps/api; pnpm dev` |
+| Compilar API (incluye `prisma generate`) | `pnpm --filter @aquadam/api build` |
 | Simulador | `pnpm --filter @aquadam/simulator start` |
 | Pruebas dominio (71) | `pnpm test:domain` |
 | Pruebas simulador | `pnpm --filter @aquadam/simulator test` |
 | Pruebas web | `pnpm --filter @aquadam/web test:ci` |
-| E2E (Chromium, Firefox, móvil) | `pnpm test:e2e` (solo una: `pnpm test:e2e -- maniobra`) |
+| E2E (Chromium, Firefox, móvil) | `pnpm test:e2e` (solo un archivo: `pnpm test:e2e maniobra`, sin `--`) |
 | Arquitectura | `pnpm arch:check` |
 | Matriz de trazabilidad | `pnpm trace:matrix` |
 
@@ -50,7 +59,20 @@ Después de cualquier cambio: ejecutar las pruebas afectadas y mostrar el result
 
 ## Estado actual
 
-- Verificado en Windows: pruebas de dominio, simulador y unitarias web en verde; e2e 19/25.
-- Pendiente inmediato: las 3 pruebas e2e de `maniobra.spec.ts` fallaban porque `aria-label="Navegación principal"` estaba en el `<aside>` y no en el `<nav>` de `apps/web/src/app/layout/shell.component.ts` (moverlo al `<nav>`).
-- Limpiar avisos NG8113/NG8107 del compilador de Angular.
-- Luego: cerrar fase web (`git tag v0.1.0`) y empezar la app móvil (decidir Ionic+Angular o Expo).
+Verificado en Windows el 2026-12-06 (rama `feature/RNF-04-cierre-fase-web`, integrada en `develop`):
+
+| Verificación | Resultado |
+|---|---|
+| E2E (`pnpm test:e2e`) | 25/25 (Chromium, Firefox, móvil) |
+| Dominio (`pnpm test:domain`) | 71/71 |
+| Web unitarias (`pnpm --filter @aquadam/web test:ci`) | 9/9 |
+| Simulador (`pnpm --filter @aquadam/simulator test`) | 3/3 |
+| Arquitectura (`pnpm arch:check`) | sin violaciones (112 módulos) |
+| Compilación API (`pnpm --filter @aquadam/api build`) | compila sin errores |
+| Compilación web (`ng build`) | sin avisos NG8113/NG8107 |
+
+Notas:
+- El modo demo guarda su estado solo en memoria: en e2e, `entrar()` no recarga la página si ya está en `/acceso`.
+- En selecciones por defecto usar `lista.at(0) ?? null`, no `lista[0] ?? null` (el tipo de `[0]` oculta el `null` y provoca NG8107).
+
+Siguiente: el responsable hace merge de `develop` a `main` y crea `v0.1.0` (cierre de fase web); luego empezar la app móvil (decidir Ionic+Angular o Expo).
