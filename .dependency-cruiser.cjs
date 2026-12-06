@@ -1,13 +1,14 @@
 /**
  * Reglas de arquitectura hexagonal (RNF-10 Mantenibilidad).
- * Se ejecutan en CI: `pnpm arch:check` (API y app móvil). Si una regla se rompe, el build falla.
+ * Se ejecutan en CI: `pnpm arch:check` (API, consola compartida, web y app móvil). Si una regla se rompe, el build falla.
  * Cada app se analiza con su propio tsconfig (sus alias son distintos): se elige según la carpeta revisada.
  * Evidencia: reports/arch-check.txt generado por el pipeline.
  */
 const path = require('node:path');
 
-/** `depcruise apps/mobile/src …` → tsconfig de la app móvil; cualquier otra carpeta → el de la API. */
-const app = process.argv.some((a) => a.replaceAll('\\', '/').startsWith('apps/mobile')) ? 'mobile' : 'api';
+/** Carpeta revisada → su tsconfig (cada una tiene sus alias): apps/mobile, apps/web, packages/consola; cualquier otra → la API. */
+const revisada = process.argv.map((a) => a.replaceAll('\\', '/')).find((a) => /^(apps\/(mobile|web)|packages\/consola)(\/|$)/.test(a));
+const tsconfig = revisada ? revisada.split('/').slice(0, 2) : ['apps', 'api'];
 
 module.exports = {
   forbidden: [
@@ -89,6 +90,68 @@ module.exports = {
       from: { path: '^apps/mobile/src/' },
       to: { couldNotResolve: true },
     },
+    // ── Consola compartida (packages/consola, ADR-09): la usan la web y el móvil ──
+    {
+      name: 'consola-sin-ionic-ni-capacitor',
+      comment: 'La consola es Angular puro: el marco Ionic y el teléfono son asunto de apps/mobile.',
+      severity: 'error',
+      from: { path: '^packages/consola/' },
+      to: { path: ['/@ionic/', '/@capacitor/'] },
+    },
+    {
+      name: 'consola-no-conoce-las-apps',
+      comment: 'La biblioteca no depende de quien la usa (ni de sus environments): recibe la configuración por CONFIG_CONSOLA.',
+      severity: 'error',
+      from: { path: '^packages/consola/' },
+      to: { path: '^apps/(web|mobile)/' },
+    },
+    {
+      name: 'consola-paginas-sin-adaptadores',
+      comment: 'features/, shared/ y application/ dependen de los puertos de core/, nunca de un adaptador de infrastructure/.',
+      severity: 'error',
+      from: { path: '^packages/consola/src/(features|shared|application)/' },
+      to: { path: '^packages/consola/src/infrastructure/' },
+    },
+    {
+      name: 'consola-core-sin-capas-externas',
+      comment: 'core/ (puertos, sesión, guards, errores) no conoce adaptadores, pantallas ni la capa de aplicación.',
+      severity: 'error',
+      from: { path: '^packages/consola/src/core/' },
+      to: { path: '^packages/consola/src/(infrastructure|features|shared|application)/' },
+    },
+    {
+      name: 'consola-api-solo-en-mock',
+      comment: 'Solo el modo demo (infrastructure/mock) ejecuta código de la API (ADR-06); las pantallas no replican reglas (regla 3).',
+      severity: 'error',
+      from: { path: '^packages/consola/', pathNot: '^packages/consola/src/infrastructure/mock/' },
+      to: {
+        path: '^apps/api/',
+        // Excepción conocida (heredada de la web, no se cambia en la extracción): el tablero y la simulación usan
+        // la física pura de hidraulica.ts para la vista previa. Deuda: pasar por un puerto (ver plan móvil, ADR-09).
+        pathNot: '^apps/api/src/modules/hydraulic-simulation/domain/hidraulica\\.ts$',
+      },
+    },
+    {
+      name: 'consola-de-la-api-solo-dominio-y-casos-de-uso',
+      comment: 'El modo demo usa dominio y casos de uso de la API, nunca su infraestructura (NestJS, Prisma).',
+      severity: 'error',
+      from: { path: '^packages/consola/' },
+      to: { path: '^apps/api/', pathNot: '^apps/api/src/(modules/[^/]+|shared-kernel)/(domain|application)/' },
+    },
+    {
+      name: 'consola-alias-resuelto',
+      comment: 'Un import que no se resuelve dejaría pasar cualquier violación sin detectarla.',
+      severity: 'error',
+      from: { path: '^(packages/consola|apps/web)/' },
+      to: { couldNotResolve: true },
+    },
+    {
+      name: 'web-marco-delgado',
+      comment: 'La web solo usa la API pública de la consola (@aquadam/consola), nunca sus archivos internos ni el dominio de la API.',
+      severity: 'error',
+      from: { path: '^apps/web/src/' },
+      to: { path: ['^packages/consola/src/(?!index\.ts$)', '^apps/api/'] },
+    },
     {
       name: 'sin-ciclos',
       severity: 'error',
@@ -97,10 +160,11 @@ module.exports = {
     },
   ],
   options: {
-    doNotFollow: { path: 'node_modules' },
+    // Al revisar una app no se entra a la consola: tiene su propia pasada con su tsconfig (alias @dominio/*).
+    doNotFollow: { path: tsconfig[0] === 'apps' && tsconfig[1] !== 'api' ? ['node_modules', '^packages/consola/'] : 'node_modules' },
     // Ruta construida desde la carpeta de este archivo (sirve en cualquier equipo y en CI):
     // en Windows TypeScript no encuentra los archivos de `include` si recibe la ruta relativa.
-    tsConfig: { fileName: path.join(__dirname, 'apps', app, 'tsconfig.json') },
+    tsConfig: { fileName: path.join(__dirname, ...tsconfig, 'tsconfig.json') },
     exclude: { path: '__tests__' },
   },
 };
