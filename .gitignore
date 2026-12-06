@@ -9,6 +9,9 @@ reports/
 !.env.example
 .turbo/
 apps/simulator/out/
-tests/e2e-web/test-results/
+# Playwright: temporales de cada ejecución (en cualquier carpeta)
+test-results/
 tests/e2e-web/playwright-report/
+# Evidencias e2e de ejecuciones locales: solo se versiona la de una versión evaluada (E2E_VERSION=vX.Y.Z)
+docs/evidencias/e2e/local/
 .DS_Store
