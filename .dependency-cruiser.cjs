@@ -3,6 +3,8 @@
  * Se ejecutan en CI: `pnpm arch:check`. Si una regla se rompe, el build falla.
  * Evidencia: reports/arch-check.txt generado por el pipeline.
  */
+const path = require('node:path');
+
 module.exports = {
   forbidden: [
     {
@@ -49,7 +51,9 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    tsConfig: { fileName: 'apps/api/tsconfig.json' },
+    // Ruta construida desde la carpeta de este archivo (sirve en cualquier equipo y en CI):
+    // en Windows TypeScript no encuentra los archivos de `include` si recibe la ruta relativa.
+    tsConfig: { fileName: path.join(__dirname, 'apps', 'api', 'tsconfig.json') },
     exclude: { path: '__tests__' },
   },
 };
