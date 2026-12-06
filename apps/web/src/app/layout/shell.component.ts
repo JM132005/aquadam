@@ -187,7 +187,7 @@ export class ShellComponent {
   protected readonly verAlarmas = signal(false);
 
   protected readonly menu = computed(() => MENU.filter((e) => this.sesion.tiene(e.permiso)));
-  protected readonly alarmaPrincipal = computed(() => this.consola.alarmas()[0] ?? null);
+  protected readonly alarmaPrincipal = computed(() => this.consola.alarmas().at(0) ?? null);
   protected readonly textoConexion = computed(() =>
     ({ CONECTADO: 'En vivo', RECONECTANDO: 'Reconectando…', DESCONECTADO: 'Sin conexión en vivo' })[this.consola.conexion()],
   );

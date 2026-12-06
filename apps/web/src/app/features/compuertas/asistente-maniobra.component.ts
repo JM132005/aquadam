@@ -18,7 +18,7 @@ import { ErrorApp, comoErrorApp } from '../../core/errores';
 import { ReqDirective } from '../../core/traza';
 import { EstadoComponent } from '../../shared/ui/estado.component';
 import { DialogoComponent } from '../../shared/ui/dialogo.component';
-import { EtiquetaPipe, FechaHoraPipe, NumPipe } from '../../shared/formato';
+import { FechaHoraPipe, NumPipe } from '../../shared/formato';
 import { aplicarErroresApi, errorDe, validarFormulario } from '../../shared/zod-form';
 
 /** El deslizador entrega texto: se coerciona a número y luego aplica la MISMA regla RN-01 del contrato. */
@@ -46,7 +46,7 @@ const ORDEN: Record<string, number> = {
 @Component({
   selector: 'aq-asistente-maniobra',
   standalone: true,
-  imports: [ReactiveFormsModule, ReqDirective, EstadoComponent, DialogoComponent, EtiquetaPipe, FechaHoraPipe, NumPipe],
+  imports: [ReactiveFormsModule, ReqDirective, EstadoComponent, DialogoComponent, FechaHoraPipe, NumPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ol class="pasos" aria-label="Avance de la maniobra" appReq="RF-06">
