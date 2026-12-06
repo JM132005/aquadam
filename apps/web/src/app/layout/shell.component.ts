@@ -43,12 +43,12 @@ const MENU: Entrada[] = [
   template: `
     <a class="saltar" href="#principal">Saltar al contenido</a>
     <div class="marco" [class.rail-abierto]="menuAbierto()">
-      <aside class="rail" aria-label="Navegación principal">
+      <aside class="rail">
         <div class="marca">
           <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--accion)"/><path d="M7 24h18M10 24V11l6-3v16M16 14h7" stroke="var(--panel)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>AquaDam<small>Control</small></span>
         </div>
-        <nav>
+        <nav aria-label="Navegación principal">
           @for (e of menu(); track e.ruta) {
             <a [routerLink]="e.ruta" routerLinkActive="activo" [attr.data-req]="e.req" (click)="menuAbierto.set(false)">
               <aq-icono [nombre]="e.icono" /><span>{{ e.texto }}</span>

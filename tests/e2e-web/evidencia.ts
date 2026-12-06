@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 
 const VERSION = process.env.E2E_VERSION ?? 'local';
-const DIR = join(import.meta.dirname, '..', '..', 'docs', 'evidencias', 'e2e', VERSION.replace(/[^\w.@-]/g, '_'));
-
+// Playwright carga este archivo como CommonJS: se usa la carpeta desde donde se ejecuta `pnpm test:e2e` (la raíz).
+const DIR = join(process.cwd(), 'docs', 'evidencias', 'e2e', VERSION.replace(/[^\w.@-]/g, '_'));
 /**
  * Evidencia CONTEXTUALIZADA (regla de validez 12): captura del elemento marcado con data-req,
  * nombre de archivo con el ID del requisito y un índice JSONL con versión, navegador, prueba y resultado.
@@ -36,7 +36,10 @@ export async function evidencia(page: Page, info: TestInfo, req: string, nombre:
 export const CLAVE_DEMO = 'AquaDam-demo-2026';
 
 export async function entrar(page: Page, email: string) {
-  await page.goto('/acceso');
+  // El modo demo guarda su estado SOLO en memoria: recargar la página lo reinicia.
+  // Tras `salir()` ya estamos en /acceso, así que se reutiliza la SPA para conservar
+  // la maniobra pendiente entre el ingeniero A y el B (RN-06).
+  if (!new URL(page.url(), 'http://x').pathname.startsWith('/acceso')) await page.goto('/acceso');
   await page.getByLabel('Correo institucional').fill(email);
   await page.getByLabel('Contraseña').fill(CLAVE_DEMO);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
