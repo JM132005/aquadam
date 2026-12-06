@@ -59,7 +59,7 @@ Después de cualquier cambio: ejecutar las pruebas afectadas y mostrar el result
 
 ## Estado actual
 
-Verificado en Windows el 2026-12-06 (rama `feature/RNF-04-cierre-fase-web`, integrada en `develop`):
+Verificado en Windows el 2026-12-06 (ramas `feature/RNF-04-cierre-fase-web` y `feature/RNF-12-prueba-sistema-completo`, integradas en `develop`):
 
 | Verificación | Resultado |
 |---|---|
@@ -70,9 +70,18 @@ Verificado en Windows el 2026-12-06 (rama `feature/RNF-04-cierre-fase-web`, inte
 | Arquitectura (`pnpm arch:check`) | sin violaciones (112 módulos) |
 | Compilación API (`pnpm --filter @aquadam/api build`) | compila sin errores |
 | Compilación web (`ng build`) | sin avisos NG8113/NG8107 |
+| **Sistema completo** con PostgreSQL 18.6 + PostGIS 3.7 real, API y simulador, sin mocks | 10/10 verificaciones · `docs/evidencias/sistema-completo/v0.1.0.md` |
+
+La prueba del sistema completo cubre: `/health/ready` OK; ingesta de lecturas; RC-CA2 al 15 % con dos ingenieros → `EJECUTADA` con cadena completa en `audit_logs` y `integra: true`; RN-02 → `APERTURA_EXCEDE_LIMITE_SIN_EVACUACION`; RN-06 → `SEGREGACION_FUNCIONES`; actuador caído → `REQUIERE_MANUAL`.
+
+Pendientes que dejó la prueba del sistema completo:
+- **Aviso al operador en tiempo real** (RF-13, RN-14): el evento `AperturaManualRequerida` se publica y `realtime.gateway.ts` lo reenvía por socket, pero no se verificó con un cliente. Se verifica en la fase móvil.
+- **Monitor de disponibilidad** (RNF-04, RNF-05): no está implementado. Debe consultar `/health/ready` cada 30 s, leer `estado` y `dependencias` (no solo el código HTTP) y medir por separado la API y el canal remoto (ADR-07 en `docs/00-arquitectura/arquitectura.md`).
 
 Notas:
 - El modo demo guarda su estado solo en memoria: en e2e, `entrar()` no recarga la página si ya está en `/acceso`.
 - En selecciones por defecto usar `lista.at(0) ?? null`, no `lista[0] ?? null` (el tipo de `[0]` oculta el `null` y provoca NG8107).
+- Base real: `01_estructura.sql` y `02_datos_referencia.sql` los ejecuta `postgres` (activan PostGIS); la API se conecta como `aquadam`, sin privilegios de superusuario. Pasos y problemas frecuentes en `docs/GUIA-INSTALACION.md`.
+- Para pruebas reproducibles contra la base real, arrancar el simulador con `PROB_SIN_ACK=0` y `PROB_DESVIO=0`, e inyectar los fallos a propósito con `POST :4100/caos`.
 
 Siguiente: el responsable hace merge de `develop` a `main` y crea `v0.1.0` (cierre de fase web); luego empezar la app móvil (decidir Ionic+Angular o Expo).

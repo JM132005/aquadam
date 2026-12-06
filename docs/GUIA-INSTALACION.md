@@ -8,8 +8,8 @@ Manual técnico (14.9). Probado para Windows 10/11 con PowerShell; en Linux/macO
 |---|---|---|---|
 | Node.js | 22 LTS | ejecutar todo | `node -v` |
 | pnpm | 9 | instalar el monorepo | `pnpm -v` (instalar: `npm install -g pnpm@9`) |
-| PostgreSQL + pgAdmin | 16 | base de datos | pgAdmin abre y conecta |
-| PostGIS | 3.4 para PG 16 | mapas y zonas | ver paso 2.1 |
+| PostgreSQL + pgAdmin | 16 o superior (probado con 18.6) | base de datos | pgAdmin abre y conecta |
+| PostGIS | 3.4 o superior, para su versión de PostgreSQL (probado con 3.7) | mapas y zonas | ver paso 3.1 |
 | Google Chrome | actual | pruebas unitarias web | — |
 | Git | actual | control de versiones | `git --version` |
 
@@ -53,24 +53,35 @@ Recorrido sugerido:
 
 ### 3.1 Instalar PostGIS (una sola vez)
 
-Windows: menú Inicio → **Application Stack Builder** → elija su PostgreSQL 16 → *Spatial Extensions* → **PostGIS 3.4 Bundle** → Siguiente hasta terminar.
-Linux: `sudo apt install postgresql-16-postgis-3`.
+Windows: menú Inicio → **Application Stack Builder** → elija su PostgreSQL → *Spatial Extensions* → **PostGIS Bundle** (3.4 o superior) → Siguiente hasta terminar.
+Linux: `sudo apt install postgresql-<versión>-postgis-3` (por ejemplo `postgresql-16-postgis-3`).
+
+Instalar PostGIS en el servidor no lo activa en la base: lo activa `01_estructura.sql` (paso 3.2), y por eso ese script lo ejecuta `postgres`.
 
 ### 3.2 Crear la base de datos con pgAdmin
 
 Los scripts están en `apps/api/database/`.
 
 1. **`00_crear_base.sql`** — antes de ejecutarlo, cambie `CAMBIE_ESTA_CLAVE` por una contraseña suya.
-   pgAdmin → Servers → PostgreSQL 16 → Databases → **postgres** → clic derecho → *Query Tool* → abrir el archivo (icono de carpeta) → **F5**.
+   pgAdmin → Servers → PostgreSQL (su versión) → Databases → **postgres** → clic derecho → *Query Tool* → abrir el archivo (icono de carpeta) → **F5**.
+   Si el usuario `aquadam` ya existía, el script **no** le cambia la clave (ver «Problemas frecuentes»).
 2. Clic derecho en **Databases** → *Refresh*. Debe aparecer `aquadam`.
 3. **`01_estructura.sql`** — clic derecho en **aquadam** → *Query Tool* → abrir → **F5**. Crea las 15 tablas, restricciones, índices y el disparador de auditoría.
 4. **`02_datos_referencia.sql`** — en el mismo Query Tool de `aquadam` → abrir → **F5**. La tabla final debe mostrar: 15 tablas, 5 roles, 2 embalses, 8 umbrales, 5 compuertas, 8 sensores, 5 zonas.
 
-Alternativa con psql (los tres pasos de una vez):
+Alternativa con psql (los tres pasos de una vez). `psql` busca los archivos en la carpeta actual, así que primero entre en `apps\api\database`. En Windows `psql` no suele estar en el PATH: use la ruta completa.
 
 ```powershell
 cd apps\api\database
-psql -U postgres -f crear_todo.psql
+& "C:\Program Files\PostgreSQL\<versión>\bin\psql.exe" -U postgres -f crear_todo.psql
+```
+
+Comprobar que la base quedó completa (como `aquadam` o `postgres`, en la base `aquadam`):
+
+```sql
+SELECT count(*) FROM information_schema.tables
+ WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'spatial_ref_sys';  -- debe dar 15
+SELECT extversion FROM pg_extension WHERE extname = 'postgis';                                    -- debe dar 3.4 o superior
 ```
 
 Para empezar de cero: `99_borrar_todo.sql` sobre la base `postgres`.
@@ -188,7 +199,11 @@ Los fallos inyectados quedan en `apps/simulator/out/fallos.csv` y `actuador.csv`
 | `permission denied to create extension "postgis"` | Ejecutó el paso 2 con el usuario aquadam | Conéctese como `postgres` |
 | La API dice `Configuración inválida. Revise su archivo .env` | Falta una variable o el secreto JWT es corto | Lea la lista que imprime; complete `apps/api/.env` |
 | `P1000 Authentication failed` | Clave distinta en `.env` y en `00_crear_base.sql` | Igualarlas |
-| Login responde "Correo o contraseña incorrectos" con la API real | No ejecutó el seed, o usa la clave demo | `pnpm prisma:seed` y use su `SEED_PASSWORD` |
+| `P1000 Authentication failed` aunque `.env` y `00_crear_base.sql` tienen la misma clave | El usuario `aquadam` ya existía (de una instalación anterior) y conserva su clave vieja: `00_crear_base.sql` solo lo crea si no existe | Como `postgres`: `ALTER ROLE aquadam PASSWORD 'su-clave';` con la misma clave de `DATABASE_URL` |
+| El seed o la API fallan con `P2021 … does not exist` o «no existe la relación» | Base vacía: solo se ejecutó `00_crear_base.sql`, o `01_estructura.sql` falló y se deshizo completo (va en una transacción), por ejemplo por PostGIS | Compruebe con la consulta del paso 3.2 (da 0 tablas) y ejecute `01` y `02` como `postgres` sobre la base `aquadam` |
+| `psql: error: 01_estructura.sql: No such file or directory` | `psql` se ejecutó desde otra carpeta | `cd apps\api\database`, o pase la ruta: `-f apps\api\database\01_estructura.sql` |
+| `/health/ready` responde 200 pero con `"estado": "DEGRADADO"` | La base funciona pero el actuador (simulador) no responde | Arranque el simulador o restablezca `/caos`. Solo responde 503 si cae la base (ADR-07) |
+| Login responde "Correo o contraseña incorrectos" con la API real | No ejecutó el seed, o usa una clave distinta de su `SEED_PASSWORD` | `pnpm prisma:seed` y use su `SEED_PASSWORD` |
 | La web muestra "Sin conexión en vivo" | API apagada o puerto distinto | Revise la terminal 1 y http://localhost:3000/health/live |
 | `Cannot find module '@aquadam/contracts'` | No se compilaron los contratos | `pnpm --filter @aquadam/contracts build` |
 | `ng test` no encuentra Chrome | Chrome no instalado | Instálelo o defina `CHROME_BIN` |
