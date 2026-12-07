@@ -8,6 +8,8 @@
     "dev:api": "ionic serve --configuration=development",
     "build": "ng build --configuration production",
     "build:mock": "ng build --configuration mock",
+    "build:demo": "ng build --configuration demo",
+    "apk:debug": "ng build --configuration demo && cap sync android && node scripts/gradle.mjs assembleDebug",
     "test": "ng test",
     "test:ci": "ng test --watch=false --browsers=ChromeHeadless --code-coverage"
   },
@@ -20,6 +22,7 @@
     "@angular/router": "^20.3.0",
     "@aquadam/consola": "workspace:*",
     "@aquadam/contracts": "workspace:*",
+    "@capacitor/android": "^8.3.8",
     "@capacitor/core": "^8.3.8",
     "@ionic/angular": "~8.8.21",
     "ionicons": "^8.1.1",
