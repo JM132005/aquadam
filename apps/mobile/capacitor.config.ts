@@ -2,11 +2,11 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 /**
  * Capacitor (ADR-08). Plataforma declarada: Android 10+ (API 29+, RNF-09); iOS no soportado.
- * La carpeta android/ se crea en M4 con `pnpm exec cap add android` (requiere Android SDK).
+ * La carpeta android/ se creó con `pnpm exec cap add android`; el APK de demostración: `pnpm mobile:apk:debug` (raíz).
  */
 const config: CapacitorConfig = {
   appId: 'ec.aquadam.control',
-  appName: 'AquaDam',
+  appName: 'AquaDam Control',
   webDir: 'www/browser',
   android: { minWebViewVersion: 60 },
 };

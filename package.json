@@ -21,6 +21,7 @@
     "db:up": "docker compose -f infra/compose.dev.yml up -d db",
     "sim": "pnpm --filter @aquadam/simulator start",
     "mobile:dev": "pnpm --filter @aquadam/mobile dev",
+    "mobile:apk:debug": "pnpm --filter @aquadam/mobile apk:debug",
     "mobile:test": "pnpm --filter @aquadam/mobile test:ci"
   },
   "devDependencies": {
