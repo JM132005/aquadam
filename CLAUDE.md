@@ -9,7 +9,7 @@ Principio del curso: «lo que no tiene evidencia, no existe». Todo cambio debe 
 - `apps/api` — NestJS 11, arquitectura **hexagonal**. Cada módulo: `domain/` (TS puro), `application/ports/{in,out}.ts` + `use-cases/`, `infrastructure/{in,out}/`, `<modulo>.module.ts` (cableado).
 - `packages/consola` — `@aquadam/consola` (ADR-09): TODA la consola Angular (core, application, infrastructure http/mock/providers, shared, features, rutas, estilos y tema noche), sin Ionic. `core/ports.ts` = puertos; `infrastructure/http` y `infrastructure/mock` = adaptadores. El modo demo (`mock`) ejecuta el dominio y los casos de uso REALES de la API (alias `@dominio/*`, `@kernel/*`). No lee ningún `environment`: cada app le pasa `proveerConsola(environment)` (token `CONFIG_CONSOLA`). Código fuente: lo compila cada app (no tiene build propio); sus pruebas corren con las de la web.
 - `apps/web` — Angular 20 (standalone, signals, zoneless). **Marco delgado**: `app.config.ts`, `app.routes.ts` (monta `rutasPublicas` y `rutasConsola`) y `layout/` de escritorio. Solo importa la API pública `@aquadam/consola`.
-- `apps/mobile` — Ionic 8 + Angular standalone + Capacitor 8 (ADR-08, `docs/10-movil/plan-app-movil.md`). **Marco Ionic** que monta TODA la consola de `@aquadam/consola` (ADR-09): `layout/shell-movil` (ion-menu con `MENU_CONSOLA` filtrado por permisos, barra de alarmas en ion-header, vistas en ion-content) y `layout/marco-publico` (portal y acceso). Propio del teléfono: `core/dispositivo.ports.ts` (GPS, cámara, push, almacenamiento seguro, red) con adaptadores `infrastructure/mock` (y `capacitor/` cuando se agregue Android), `core/cola-sin-conexion.ts` y `infrastructure/http/auth-movil.adapter.ts` (refresh en el almacén seguro, `X-Cliente: movil`). Usa Zone.js (lo exige @ionic/angular 8). Reglas propias en `.dependency-cruiser.cjs` (`movil-*`). El diseño < 600 px (1 columna, tablas con scroll, diálogos a pantalla completa) vive en la biblioteca.
+- `apps/mobile` — Ionic 8 + Angular standalone + Capacitor 8 (ADR-08, `docs/10-movil/plan-app-movil.md`). **Marco Ionic** que monta TODA la consola de `@aquadam/consola` (ADR-09): `layout/shell-movil` (ion-menu con `MENU_CONSOLA` filtrado por permisos, barra de alarmas en ion-header, vistas en ion-content) y `layout/marco-publico` (portal y acceso). Propio del teléfono: `core/dispositivo.ports.ts` (GPS, cámara, push, almacenamiento seguro, red) con adaptadores `infrastructure/mock` (y `capacitor/` en M4), `core/cola-sin-conexion.ts` y `infrastructure/http/auth-movil.adapter.ts` (refresh en el almacén seguro, `X-Cliente: movil`). Usa Zone.js (lo exige @ionic/angular 8). Reglas propias en `.dependency-cruiser.cjs` (`movil-*`). El diseño < 600 px (1 columna, tablas con scroll, diálogos a pantalla completa) vive en la biblioteca. `android/` = proyecto Capacitor (`ec.aquadam.control`, minSdk 29, Gradle 9.2.1 por el JDK 25); el APK se compila en modo demo (configuración `demo`) hasta que la API tenga A1 (M2).
 - `apps/simulator` — Node sin dependencias: sensores + actuador con fallos (HMAC).
 - `packages/contracts` — enums, permisos, catálogo de errores, esquemas Zod, DTOs. Compilar tras cambiarlo: `pnpm --filter @aquadam/contracts build`.
 - `apps/api/database/*.sql` — creación de la BD (PostgreSQL + PostGIS). La BD NO se crea con `prisma migrate`; solo `prisma generate`.
@@ -51,6 +51,7 @@ Principio del curso: «lo que no tiene evidencia, no existe». Todo cambio debe 
 | Compilar API (incluye `prisma generate`) | `pnpm --filter @aquadam/api build` |
 | Simulador | `pnpm --filter @aquadam/simulator start` |
 | App móvil demo (sin BD, http://localhost:8100) | `pnpm mobile:dev` |
+| APK de depuración (modo demo) | `pnpm mobile:apk:debug` → `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk` |
 | Pruebas app móvil | `pnpm mobile:test` |
 | E2E app móvil (Pixel 7 contra `ionic serve`) | `pnpm test:e2e:movil` (evidencia de una versión: `E2E_VERSION=vX.Y.Z`) |
 | Pruebas dominio (71) | `pnpm test:domain` |
@@ -74,6 +75,7 @@ Verificado en Windows el 2026-12-06 (consola compartida y app móvil M1: ramas `
 | Simulador (`pnpm --filter @aquadam/simulator test`) | 3/3 |
 | App móvil unitarias (`pnpm mobile:test`) | 14/14 |
 | E2E app móvil (`pnpm test:e2e:movil`, Pixel 7) | 4/4 · `docs/evidencias/e2e-movil/v0.2.0/` |
+| APK debug 0.2.0 (`pnpm mobile:apk:debug`) | compila; SHA-256 en `docs/evidencias/apk/v0.2.0/` |
 | Arquitectura (`pnpm arch:check`) | sin violaciones en los 4 árboles (API 114, consola 97, web 13, móvil 26 módulos) |
 | Compilación API (`pnpm --filter @aquadam/api build`) | compila sin errores |
 | Compilación web y móvil (`ng build`) | sin avisos NG8113/NG8107 |
@@ -91,4 +93,4 @@ Notas:
 - Base real: `01_estructura.sql` y `02_datos_referencia.sql` los ejecuta `postgres` (activan PostGIS); la API se conecta como `aquadam`, sin privilegios de superusuario. Pasos y problemas frecuentes en `docs/GUIA-INSTALACION.md`.
 - Para pruebas reproducibles contra la base real, arrancar el simulador con `PROB_SIN_ACK=0` y `PROB_DESVIO=0`, e inyectar los fallos a propósito con `POST :4100/caos`.
 
-Siguiente: incremento M2 del plan móvil (API A1–A4: refresh en el cuerpo con `X-Cliente: movil`, registro, suscripciones, FCM). La plataforma Android (`npx cap add android`) aún no está agregada. Merge a `main` y tags: solo el responsable.
+Siguiente: incremento M2 del plan móvil (API A1–A4: refresh en el cuerpo con `X-Cliente: movil`, registro, suscripciones, FCM). El APK no se ha probado aún en un teléfono o emulador (el emulador no arrancó en el equipo de desarrollo). Merge a `main` y tags: solo el responsable.

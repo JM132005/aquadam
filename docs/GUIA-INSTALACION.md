@@ -11,6 +11,7 @@ Manual técnico (14.9). Probado para Windows 10/11 con PowerShell; en Linux/macO
 | PostgreSQL + pgAdmin | 16 o superior (probado con 18.6) | base de datos | pgAdmin abre y conecta |
 | PostGIS | 3.4 o superior, para su versión de PostgreSQL (probado con 3.7) | mapas y zonas | ver paso 3.1 |
 | Google Chrome | actual | pruebas unitarias web y móvil | — |
+| Android Studio | actual (probado con JDK 25 y SDK 36) | solo para generar e instalar el APK (sección 2.2) | abre `apps\mobile\android` |
 | Git | actual | control de versiones | `git --version` |
 
 ## 1. Descomprimir e instalar dependencias
@@ -69,7 +70,42 @@ Recorrido del incremento M1 (lo mismo que hace la prueba `pnpm test:e2e:movil`):
 
 Contra la API real (con la API en marcha, ver sección 3): `pnpm --filter @aquadam/mobile dev:api`. Hasta el incremento M2 la API no entrega el refresh token en el cuerpo (`X-Cliente: movil`, A1): la sesión dura lo que el access token y no se recupera al reabrir la app.
 
-La plataforma Android (`npx cap add android`, Android Studio) se agrega en el incremento M4; ver `docs/10-movil/plan-app-movil.md`.
+## 2.2 Instalar la app móvil (Android)
+
+La app Android vive en `apps/mobile/android` (Capacitor 8, ADR-08): `ec.aquadam.control`, «AquaDam Control», versión 0.2.0 (código 2), Android 10 o superior (minSdk 29, RNF-09).
+
+**Programas (una sola vez):** Android Studio (trae el JDK y el Android SDK). El script encuentra el SDK en la ruta por defecto (`%LOCALAPPDATA%\Android\Sdk`) y crea `apps/mobile/android/local.properties`; si está en otra ruta, defina `ANDROID_HOME`. Gradle 9.2.1 se descarga solo la primera vez (unos minutos).
+
+**1. Generar el APK de depuración** (desde la raíz):
+
+```powershell
+pnpm mobile:apk:debug
+```
+
+Hace `ng build --configuration demo` → `cap sync android` → `gradlew assembleDebug`. Resultado:
+
+```
+apps\mobile\android\app\build\outputs\apk\debug\app-debug.apk
+```
+
+**2. Verificar el archivo** y comparar con `docs/evidencias/apk/<versión>/`:
+
+```powershell
+Get-FileHash apps\mobile\android\app\build\outputs\apk\debug\app-debug.apk -Algorithm SHA256
+```
+
+**3. Instalarlo**, con una de estas opciones:
+- **Teléfono por USB:** active *Opciones de desarrollador → Depuración USB*, conéctelo y ejecute `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r apps\mobile\android\app\build\outputs\apk\debug\app-debug.apk`.
+- **Copiando el archivo:** pase el APK al teléfono y ábralo; Android pedirá permitir «instalar apps desconocidas» para el explorador de archivos.
+- **Android Studio:** *File → Open* → `apps\mobile\android`, elija un emulador o teléfono y pulse *Run*. Antes de abrirlo, ejecute el paso 1 (o `pnpm --filter @aquadam/mobile build:demo` y `npx cap sync android` dentro de `apps\mobile`) para que lleve la última versión web.
+
+**4. Usarla:** abre el portal público; *Acceso del personal* → toque un usuario demo (contraseña `AquaDam-demo-2026`) y siga el recorrido de la sección 2.1. El mapa necesita Internet (teselas de OpenStreetMap).
+
+**Modo demo o API real.** El APK usa el **modo demo** (configuración `demo` de `apps/mobile/angular.json`: compilación optimizada con `environment.mock.ts`), porque la API todavía no entrega el refresh al teléfono (`X-Cliente: movil`, incremento M2). Para la API real, cuando exista M2:
+- `pnpm --filter @aquadam/mobile build` (configuración `production`, `environment.ts` con adaptadores `http`) y luego `npx cap sync android` y `node scripts/gradle.mjs assembleDebug` dentro de `apps\mobile`.
+- En `environment.ts`, `apiUrl` y `tiempoRealUrl` deben ser la URL completa de la API (en el teléfono no hay proxy: `/api/v1` apuntaría a la propia app).
+
+El APK de depuración va firmado con la clave de depuración de Android: sirve para pruebas, no para distribuir. El APK y cualquier keystore están en `.gitignore`; de cada versión evaluada solo se versiona su huella SHA-256.
 
 ## 3. Modo completo: base de datos + API + simulador + web
 
