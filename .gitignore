@@ -19,3 +19,15 @@ docs/evidencias/e2e-movil/local/
 .DS_Store
 # App móvil: compilación web que empaqueta Capacitor
 apps/mobile/www/
+# Android (Capacitor): compilados, caché de Gradle, ruta local del SDK y firmas. El APK no se versiona:
+# su huella queda en docs/evidencias/apk/<versión>/.
+apps/mobile/android/app/build/
+apps/mobile/android/build/
+apps/mobile/android/.gradle/
+apps/mobile/android/.idea/
+apps/mobile/android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
