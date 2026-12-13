@@ -2,7 +2,7 @@ import { HttpClient, type HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { SesionDto } from '@aquadam/contracts';
-import { AuthPort, CONFIG_CONSOLA, ErrorApp } from '@aquadam/consola';
+import { AuthPort, CONFIG_CONSOLA, ErrorApp, esUrlDeApi } from '@aquadam/consola';
 import { AlmacenSeguroPort } from '../../core/dispositivo.ports';
 
 /** Clave del refresh token en el almacenamiento seguro del teléfono. */
@@ -56,6 +56,6 @@ export class HttpAuthMovilAdapter extends AuthPort {
   }
 }
 
-/** El teléfono se identifica ante la API para recibir el refresh en el cuerpo (A1). */
+/** El teléfono se identifica ante la API para recibir el refresh en el cuerpo (A1). Sirve con URL relativa o absoluta (RNF-10). */
 export const clienteMovilInterceptor: HttpInterceptorFn = (req, next) =>
-  req.url.startsWith('/api/') ? next(req.clone({ setHeaders: { 'X-Cliente': 'movil' } })) : next(req);
+  esUrlDeApi(req.url, inject(CONFIG_CONSOLA).apiUrl) ? next(req.clone({ setHeaders: { 'X-Cliente': 'movil' } })) : next(req);

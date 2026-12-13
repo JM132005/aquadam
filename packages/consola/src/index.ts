@@ -3,6 +3,7 @@
  * Las páginas se cargan por las rutas (`rutasConsola`, `rutasPublicas`), no se importan una por una.
  */
 export * from './core/config';
+export * from './core/servidor';
 export * from './core/ports';
 export * from './core/errores';
 export { SesionStore } from './core/sesion.store';
