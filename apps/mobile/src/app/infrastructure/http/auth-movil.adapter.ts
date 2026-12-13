@@ -18,7 +18,7 @@ type SesionMovilDto = SesionDto & { refreshToken?: string };
  *  - Rota: cada renovación guarda el refresh nuevo.
  *  - Si la API lo rechaza, se borra: un token rechazado no se reintenta.
  *  - Cerrar sesión borra el refresh del teléfono aunque la API no responda.
- * Mientras la API no implemente A1 (M2) no llega refresh: la sesión dura lo que el access token.
+ * La API entrega el refresh en el cuerpo cuando la petición trae `X-Cliente: movil` (A1, RNF-09): la sesión se renueva sola.
  */
 @Injectable()
 export class HttpAuthMovilAdapter extends AuthPort {

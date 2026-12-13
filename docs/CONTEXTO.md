@@ -22,7 +22,7 @@ Se actualiza al cerrar cada tarea. Última actualización: 2026-12-13 (`feature/
 | M0 · Consola compartida `packages/consola` | Hecho | `pnpm arch:check` (4 árboles) |
 | M1 · App móvil con toda la consola | Hecho. Unitarias 14/14, e2e Pixel 7 4/4 | `docs/evidencias/e2e-movil/v0.2.0/` |
 | Android / APK 0.2.0 | Compila; **no probado en teléfono/emulador** (el emulador no arrancó) | `docs/evidencias/apk/v0.2.0/` (SHA-256) |
-| M2 · API A1–A4 (refresh con `X-Cliente: movil`, registro, suscripciones, FCM) | Pendiente — **siguiente** | — |
+| M2 · API A1 (refresh con `X-Cliente: movil`) | **A1 hecho** (TC-994..996); pendiente A2–A4 (registro, suscripciones, FCM) | — |
 | M3 reportes ciudadanos · M4 operador y cola sin conexión · M5 push | Pendientes | `docs/10-movil/plan-app-movil.md` §6 |
 | Monitor de disponibilidad (RNF-04, RNF-05) | Pendiente: `/health/ready` cada 30 s, leer `estado` y `dependencias`, API y canal remoto por separado (ADR-07) | — |
 | Aviso al operador en tiempo real (RF-13, RN-14) | Se publica y se reenvía por socket; falta verificarlo con un cliente (M5) | — |
