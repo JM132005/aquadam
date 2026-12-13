@@ -90,6 +90,22 @@ describe('HttpAuthMovilAdapter (sesión en el teléfono, ADR-09)', () => {
     expect(almacen.datos.has(CLAVE_REFRESH)).toBeFalse();
   });
 
+  it('[TC-991][RNF-10][RNF-09] X-Cliente: movil también se envía cuando la API tiene URL absoluta (túnel o AWS)', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([clienteMovilInterceptor])),
+        provideHttpClientTesting(),
+        { provide: CONFIG_CONSOLA, useValue: { adaptadores: 'http', apiUrl: 'https://x.trycloudflare.com/api/v1', tiempoRealUrl: 'https://x.trycloudflare.com/tiempo-real', version: 't' } },
+      ],
+    });
+    const ctl = TestBed.inject(HttpTestingController);
+    void firstValueFrom(TestBed.inject(HttpClient).get('https://x.trycloudflare.com/api/v1/embalses'));
+    void firstValueFrom(TestBed.inject(HttpClient).get('https://tercero.com/api/v1/embalses'));
+    expect(ctl.expectOne('https://x.trycloudflare.com/api/v1/embalses').request.headers.get('X-Cliente')).toBe('movil');
+    expect(ctl.expectOne('https://tercero.com/api/v1/embalses').request.headers.has('X-Cliente')).toBeFalse();
+  });
+
   it('[TC-984][RF-01][RNF-09] el teléfono se identifica con X-Cliente: movil solo ante la API', async () => {
     const cliente = TestBed.inject(HttpClient);
     void firstValueFrom(cliente.get('/api/v1/embalses'));
