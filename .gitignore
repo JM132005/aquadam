@@ -31,3 +31,7 @@ apps/mobile/android/local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# Claude Code: archivos personales
+.claude/settings.local.json
+.claude/launch.json
