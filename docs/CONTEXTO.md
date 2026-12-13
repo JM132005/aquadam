@@ -2,7 +2,7 @@
 
 **AQUADAM** = **A**nalysis and **Q**uantification of **U**pstream **A**lerts for **D**ischarge **A**nd **M**onitoring.
 Monitoreo de represas, maniobra segura de compuertas (dos ingenieros, simulación previa) y alerta temprana aguas abajo.
-Se actualiza al cerrar cada tarea. Última actualización: 2026-12-12 (`feature/RNF-10-ahorro-contexto`).
+Se actualiza al cerrar cada tarea. Última actualización: 2026-12-13 (`feature/RNF-10-servidor-configurable`).
 
 ## Versiones con tag (las crea solo el responsable)
 
@@ -47,4 +47,4 @@ Fuera de alcance hasta después de LB-1: MFA (RFC-001) y apertura de emergencia 
 - BD real: `01_estructura.sql` y `02_datos_referencia.sql` los ejecuta `postgres` (PostGIS); la API usa `aquadam` sin superusuario.
 - Pruebas reproducibles con BD real: simulador con `PROB_SIN_ACK=0` y `PROB_DESVIO=0`; fallos a propósito con `POST :4100/caos`.
 - La consola no lee ningún `environment`; los adaptadores http usan `inject(CONFIG_CONSOLA).apiUrl`.
-- El APK usa la configuración `demo`; contra la API real, `apiUrl` debe ser absoluta (en el teléfono no hay proxy).
+- El APK usa la configuración `demo`. Servidor configurable (RNF-10): `packages/consola/src/core/servidor.ts` (prioridad: guardado en Acceso > `config.json` > misma origen); APK con API real: `AQUADAM_SERVER_URL=… pnpm mobile:apk:api`; firmware/simulador: `API_URL`; CORS: `WEB_ORIGIN` con varios orígenes. Guía §2.3. Sin probar en emulador ni con `cloudflared`.

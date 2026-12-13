@@ -107,6 +107,36 @@ Get-FileHash apps\mobile\android\app\build\outputs\apk\debug\app-debug.apk -Algo
 
 El APK de depuración va firmado con la clave de depuración de Android: sirve para pruebas, no para distribuir. El APK y cualquier keystore están en `.gitignore`; de cada versión evaluada solo se versiona su huella SHA-256.
 
+## 2.3 Servidor configurable: probar sin AWS y pasar a AWS sin tocar código
+
+La dirección del servidor **no está escrita en el código**: es un valor de configuración en cada pieza. Se escribe solo la *origen* (`https://host[:puerto]`, sin `/api/v1`).
+
+| Pieza | Dónde se cambia | Cuándo se aplica |
+|---|---|---|
+| **App móvil (Android)** | Pantalla **Acceso → Servidor** (se guarda en el teléfono); o al compilar: `AQUADAM_SERVER_URL=https://… pnpm mobile:apk:api` | Al guardar la app se recarga; la compilación fija el valor inicial |
+| **Web** | Pantalla **Acceso → Servidor**; o `config.json` junto a la web (`{"servidorUrl": "https://…"}`, en `apps/web/public/` o en la carpeta publicada) | Al recargar la página |
+| **Firmware (simulador de campo)** | Variable `API_URL` (en `apps/api/.env`, que el simulador también lee, o en la terminal) | Al reiniciar `pnpm sim` |
+| **API (CORS)** | `WEB_ORIGIN` en `apps/api/.env`: uno o varios orígenes de clientes separados por coma | Al reiniciar la API |
+
+Prioridad en la web y la app: lo guardado en *Acceso → Servidor* > `config.json` > la misma dirección que sirve la página (modo normal con el proxy de desarrollo). En modo demostración (`mock`) no se usa servidor.
+
+**Con la API en el ordenador (puerto 3000), sin AWS:**
+
+| Cliente | Dirección del servidor |
+|---|---|
+| Emulador de Android | `http://10.0.2.2:3000` (10.0.2.2 es el ordenador visto desde el emulador). Android solo permite HTTP en claro hacia esa dirección y `localhost`; ver `network_security_config.xml` |
+| Teléfono físico | un túnel HTTPS: instale `cloudflared` y ejecute `cloudflared tunnel --url http://localhost:3000`; copie la URL `https://xxxx.trycloudflare.com` que imprime. **Cambia cada vez que se inicia el túnel**, por eso se escribe desde *Acceso → Servidor* y no se recompila |
+| Simulador / firmware | `API_URL=http://localhost:3000` (misma máquina) o la URL del túnel |
+
+Pasos para el emulador: (1) API en marcha con `WEB_ORIGIN=http://localhost:4200,https://localhost` (la app Android se sirve desde `https://localhost`); (2) `pnpm mobile:apk:api` compila con la API real (o instale el APK de demo y cambie el servidor en *Acceso*); (3) en la app: *Acceso → Servidor* → `http://10.0.2.2:3000` → *Guardar y recargar*.
+
+**Para pasar a AWS:** poner la URL HTTPS definitiva en `AQUADAM_SERVER_URL` (APK), en `config.json` (web) y en `API_URL` (firmware), y agregar el dominio de la web a `WEB_ORIGIN`. No hay que cambiar código.
+
+Límites conocidos (probado: web contra un servidor distinto, validación de la dirección, X-Cliente con URL absoluta; **no** probado: emulador ni `cloudflared`, que no estaban disponibles):
+- La cookie de renovación de la web es `SameSite=Strict`: con la web en `localhost:4200` y la API en otro dominio, la sesión dura solo los 15 min del token de acceso. Para probar la web con un túnel, tunelice la **web** (`cloudflared tunnel --url http://localhost:4200`; su proxy ya enruta `/api`) en lugar de la API.
+- La app móvil no se ve afectada por esa cookie, pero hasta el incremento M2 la API no entrega el token de renovación al teléfono: la sesión dura lo que el token de acceso.
+- El repositorio no contiene firmware de microcontrolador; el «firmware» es `apps/simulator` (sensores y actuador). Un firmware real usaría la misma `API_URL`.
+
 ## 3. Modo completo: base de datos + API + simulador + web
 
 ### 3.1 Instalar PostGIS (una sola vez)
