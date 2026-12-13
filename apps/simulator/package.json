@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node --env-file=../api/.env src/main.mjs",
     "start:docker": "node src/main.mjs",
-    "test": "node --test \"src/**/*.test.mjs\""
+    "test": "node --test \"src/**/*.test.mjs\"",
+    "test:breve": "node --test --test-reporter=../../scripts/reporter-breve.mjs --test-reporter-destination=stdout \"src/**/*.test.mjs\""
   }
 }

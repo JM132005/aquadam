@@ -11,6 +11,7 @@
     "build:demo": "ng build --configuration demo",
     "apk:debug": "ng build --configuration demo && cap sync android && node scripts/gradle.mjs assembleDebug",
     "test": "ng test",
+    "test:breve": "ng test --watch=false --browsers=ChromeHeadless --reporters=dots --progress=false",
     "test:ci": "ng test --watch=false --browsers=ChromeHeadless --code-coverage"
   },
   "dependencies": {
