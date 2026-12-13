@@ -238,3 +238,11 @@ body.modo-traza [data-req]::after {
 /* Leaflet en tema noche */
 [data-theme='noche'] .leaflet-tile { filter: grayscale(0.6) brightness(0.65) contrast(1.1); }
 .leaflet-container { font-family: var(--fuente); background: var(--panel-alto); }
+
+/* Mapa de sitios (RF-11, RF-12): marcadores como círculos de color con borde; el color nunca va solo (hay leyenda, lista y texto). */
+.aq-pin-wrap { background: transparent; border: 0; }
+.aq-pin { display:block; width:22px; height:22px; margin:3px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.55), 0 2px 5px rgba(0,0,0,.4); }
+.aq-pin-etq { position:absolute; left:50%; top:30px; transform:translateX(-50%); white-space:nowrap; padding:1px 6px; border-radius:8px; background:#56625f; color:#fff; font-size:11px; }
+.aq-popup { display:flex; flex-direction:column; gap:3px; font-size:13px; }
+.aq-popup-t { font-size:15px; }
+.aq-popup-ver { margin-top:6px; }
