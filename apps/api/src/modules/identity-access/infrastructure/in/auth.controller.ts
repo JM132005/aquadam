@@ -8,6 +8,7 @@ import { ZodPipe } from '../../../../platform/http/zod-body.pipe';
 import { env } from '../../../../platform/config/env';
 import { DomainError } from '../../../../shared-kernel/domain/domain-error';
 import type { Actor } from '../../../../shared-kernel/domain/actor';
+import { esClienteMovil, refreshDeSolicitud } from './cliente-movil';
 import { GESTION_SESION, type GestionSesion, type ResultadoSesion } from '../../application/ports/in';
 
 const COOKIE = 'aq_rt';
@@ -31,16 +32,16 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<SesionDto> {
     const r = await this.sesion.iniciar(body.email, body.password, { ip: req.ip, traceId: req.traceId });
-    return this.responder(r, res);
+    return this.responder(r, req, res);
   }
 
   @Post('refresh')
   @Publico()
   @HttpCode(200)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<SesionDto> {
-    const [usuarioId, token] = String(req.cookies?.[COOKIE] ?? '').split('.');
-    if (!usuarioId || !token) throw new DomainError('NO_AUTENTICADO', 'Sin refresh');
-    return this.responder(await this.sesion.refrescar(usuarioId, token), res);
+    const refresh = refreshDeSolicitud(req, COOKIE);
+    if (!refresh) throw new DomainError('NO_AUTENTICADO', 'Sin refresh');
+    return this.responder(await this.sesion.refrescar(refresh[0], refresh[1]), req, res);
   }
 
   @Post('logout')
@@ -55,7 +56,14 @@ export class AuthController {
     return { id: actor.id, nombre: actor.nombre, rol: actor.rol as UsuarioActualDto['rol'], permisos: [...actor.permisos] as UsuarioActualDto['permisos'] };
   }
 
-  private responder(r: ResultadoSesion, res: Response): SesionDto {
+  private responder(r: ResultadoSesion, req: Request, res: Response): SesionDto & { refreshToken?: string } {
+    const sesion = {
+      accessToken: r.accessToken,
+      expiraEn: r.expiraEn.toISOString(),
+      usuario: r.usuario as SesionDto['usuario'],
+    };
+    // A1: el teléfono recibe el refresh en el cuerpo (lo guarda en el almacén seguro) y no usa cookie.
+    if (esClienteMovil(req)) return { ...sesion, refreshToken: `${r.usuario.id}.${r.refreshToken}` };
     res.cookie(COOKIE, `${r.usuario.id}.${r.refreshToken}`, {
       httpOnly: true,
       secure: env().NODE_ENV !== 'development',
@@ -63,10 +71,6 @@ export class AuthController {
       path: '/api/v1/auth',
       expires: r.refreshExpiraEn,
     });
-    return {
-      accessToken: r.accessToken,
-      expiraEn: r.expiraEn.toISOString(),
-      usuario: r.usuario as SesionDto['usuario'],
-    };
+    return sesion;
   }
 }

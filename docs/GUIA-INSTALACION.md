@@ -68,7 +68,7 @@ Recorrido del incremento M1 (lo mismo que hace la prueba `pnpm test:e2e:movil`):
 5. Menú → **Cerrar sesión** → entre como **Ing. Lucía Paredes** → Compuertas → RC-CA2 → **Autorizar** → **Ejecutar** (el diálogo ocupa toda la pantalla) → **Ejecutar maniobra** → queda *Ejecutada*.
 6. Con **Andrea Salazar** (administradora) aparecen además Usuarios y Auditoría.
 
-Contra la API real (con la API en marcha, ver sección 3): `pnpm --filter @aquadam/mobile dev:api`. Hasta el incremento M2 la API no entrega el refresh token en el cuerpo (`X-Cliente: movil`, A1): la sesión dura lo que el access token y no se recupera al reabrir la app.
+Contra la API real (con la API en marcha, ver sección 3): `pnpm --filter @aquadam/mobile dev:api`. La API entrega el refresh token en el cuerpo cuando la petición trae `X-Cliente: movil` (A1): la sesión del teléfono se renueva sola y sobrevive al reabrir la app.
 
 ## 2.2 Instalar la app móvil (Android)
 
