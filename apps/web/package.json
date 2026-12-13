@@ -8,6 +8,7 @@
     "build": "ng build --configuration production",
     "build:mock": "ng build --configuration mock",
     "test": "ng test",
+    "test:breve": "ng test --watch=false --browsers=ChromeHeadless --reporters=dots --progress=false",
     "test:ci": "ng test --watch=false --browsers=ChromeHeadless --code-coverage",
     "lint": "ng lint"
   },
