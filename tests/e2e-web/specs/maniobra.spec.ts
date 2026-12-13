@@ -55,6 +55,8 @@ test.describe('Maniobra de compuertas (proceso crítico)', () => {
     await abrirCompuerta(page, 'LJ-CA2');
     await solicitar(page, 10, 'Prueba de recuperación ante fallo del actuador');
     await page.getByRole('button', { name: 'Simular' }).click();
+    // RN-05: sin simulación terminada no se puede autorizar; se espera el resultado antes de cerrar sesión.
+    await expect(page.getByText('Resultado de la simulación')).toBeVisible();
     await salir(page);
     await entrar(page, 'lparedes@aquadam.local');
     await abrirCompuerta(page, 'LJ-CA2');

@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Simulador de sensores hidrológicos y del actuador de compuertas, con inyección de fallos controlada (RNF-05, RNF-12). Sin dependencias.",
   "scripts": {
-    "start": "node src/main.mjs",
-    "test": "node --test src/"
+    "start": "node --env-file=../api/.env src/main.mjs",
+    "start:docker": "node src/main.mjs",
+    "test": "node --test \"src/**/*.test.mjs\""
   }
 }

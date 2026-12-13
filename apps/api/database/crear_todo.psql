@@ -1,0 +1,13 @@
+-- Ejecuta los tres pasos seguidos desde psql (no sirve en pgAdmin: usa \c).
+-- Uso, desde la carpeta apps/api/database:
+--   psql -U postgres -f crear_todo.psql
+\set ON_ERROR_STOP on
+\echo '== 1/3 usuario y base de datos =='
+\set ON_ERROR_STOP off
+\i 00_crear_base.sql
+\set ON_ERROR_STOP on
+\c aquadam
+\echo '== 2/3 estructura =='
+\i 01_estructura.sql
+\echo '== 3/3 datos de referencia =='
+\i 02_datos_referencia.sql

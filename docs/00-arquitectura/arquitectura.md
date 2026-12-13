@@ -8,7 +8,7 @@ Elemento de configuración: **CI-ARQ-01**
 flowchart LR
   subgraph Clientes
     WEB[Web Angular<br/>consola + portal público]
-    MOV[App móvil Expo<br/>fase 2]
+    MOV[App móvil Ionic + Capacitor<br/>misma consola, ADR-08/09]
   end
   subgraph Backend
     API[API NestJS<br/>hexagonal]
@@ -17,7 +17,7 @@ flowchart LR
   DB[(PostgreSQL 16<br/>+ PostGIS)]
   SIM[Simulador de campo<br/>sensores + actuador]
   OM[Open-Meteo<br/>pronóstico]
-  PUSH[Expo Push / FCM]
+  PUSH[FCM]
 
   WEB -- REST JSON + JWT --> API
   MOV -- REST JSON + JWT --> API
@@ -94,20 +94,32 @@ La tabla `TRANSICIONES` de `gate-control/domain/model/maniobra-estado.ts` es la 
 cambiar entre pasos. Verificar solo al solicitar dejaría una ventana en la que una alerta cancelada no impediría
 abrir la compuerta (TOCTOU). Pruebas: TC-023, TC-031, TC-112.
 
-## 4. Web (Angular)
+## 4. Clientes Angular: consola compartida (ADR-09)
+
+La consola vive en una biblioteca del workspace que usan la web y la app móvil; cada aplicación es un **marco delgado**.
 
 ```
-src/app/
-  core/            puertos (ports.ts), sesión, guards, interceptores, errores, traza (appReq)
+packages/consola/src/          @aquadam/consola (Angular puro, sin Ionic ni Capacitor)
+  core/            puertos (ports.ts), config (CONFIG_CONSOLA), sesión, guards, interceptores, errores, traza (appReq), tema día/noche
   application/     ConsolaStore: estado compartido y alarmas derivadas
   infrastructure/
     http/          adaptadores contra la API + WebSocket
-    mock/          repositorios en memoria + casos de uso REALES del backend (modo demo)
-    providers.ts   única elección de adaptadores
+    mock/          repositorios en memoria + casos de uso REALES del backend (modo demo) + control de fallos simulados
+    providers.ts   proveerConsola(config): única elección de adaptadores
   shared/ui/       panel, estado, KPI, tendencia, sinóptico de presa, tabla, mapa, diálogo
   features/        una carpeta por pantalla
-  layout/          marco de consola con barra de alarmas
+  rutas.ts         rutasConsola y rutasPublicas (los marcos las montan)
+  estilos/         sistema visual (tokens, tema noche)
+  index.ts         API pública
+
+apps/web/src/app/  marco de escritorio: app.config (proveerConsola con el environment de la web), rutas, layout/ con barra de alarmas
+apps/mobile/       marco Ionic (incremento M1 del plan móvil)
 ```
+
+La biblioteca no lee ningún `environment`: recibe `ConfigConsola` (adaptadores, URL de la API y del canal en vivo, versión) por inyección.
+`pnpm arch:check` revisa la API, la consola, la web y el móvil, cada uno con su tsconfig (reglas `consola-*`, `web-marco-delgado`, `movil-*`).
+Excepción conocida y documentada en `.dependency-cruiser.cjs`: el tablero y la simulación usan la física pura de
+`hydraulic-simulation/domain/hidraulica.ts` para la vista previa (heredado de la web; pendiente pasarlo a un puerto).
 
 Principios de interfaz (ISA-101, HMI de alto rendimiento): fondo gris, color solo para lo anormal,
 estado siempre con forma + texto, números tabulares, barra de alarmas siempre visible.
@@ -123,3 +135,8 @@ Las acciones de una maniobra se habilitan con `accionesPermitidas` que envía la
 | ADR-04 | Evacuación sin zonas registradas = NO confirmada | A prueba de fallos | Verdad vacía |
 | ADR-05 | Sin datos válidos de nivel → semáforo AMARILLO | La falta de información nunca se muestra como normal | VERDE o último valor |
 | ADR-06 | Modo demo con el dominio real | Pruebas e2e reproducibles sin infraestructura y sin duplicar reglas | Mock de respuestas HTTP fijas |
+| ADR-07 | `/health/ready` responde **200 con `estado: DEGRADADO`** si la base funciona pero el actuador no; responde 503 solo si cae la base. El monitor de disponibilidad lee `estado` y `dependencias`, no solo el código HTTP, y mide por separado la API (RNF-04) y el canal remoto al actuador (RNF-05) | Sin actuador la API sigue siendo útil: consultas, alertas, auditoría y la apertura manual (RN-14). Un 503 la sacaría de servicio justo cuando el operador la necesita y mezclaría la disponibilidad de la API con la del canal remoto | 503 ante cualquier dependencia caída; medir la disponibilidad solo con el código HTTP |
+| ADR-08 | App móvil con **Ionic 8 + Angular + Capacitor**, Android 10+ (plan: `docs/10-movil/plan-app-movil.md`) | Reutiliza la arquitectura de puertos y adaptadores, los contratos y el conocimiento de Angular | Expo / React Native, Flutter |
+| ADR-09 | La consola web completa se **extrae a `packages/consola`** y la montan la web y el móvil, cada uno con su marco | Un solo código para todas las vistas: un cambio se ve y se prueba una vez; dos versiones que divergen serían una inconsistencia crítica en la auditoría | Reescribir las pantallas en Ionic; abrir la web en un WebView |
+
+ADR-07 en el código: `apps/api/src/platform/health/health.controller.ts`. Comprobado en la prueba del sistema completo (`docs/evidencias/sistema-completo/v0.1.0.md`, verificación 10): con el actuador caído respondió 200 `DEGRADADO` / `actuador: FALLA` y volvió a `OK` al restablecerlo. El monitor de disponibilidad todavía no está implementado.

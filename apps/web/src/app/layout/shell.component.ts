@@ -1,35 +1,18 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import type { Permiso } from '@aquadam/contracts';
-import { SesionStore } from '../core/sesion.store';
-import { TrazaService } from '../core/traza';
-import { TemaService } from '../core/tema.service';
-import { AvisosService } from '../core/avisos.service';
-import { ConsolaStore } from '../application/consola.store';
-import { IconoComponent } from '../shared/ui/icono.component';
-import { EtiquetaPipe, HaceCuantoPipe } from '../shared/formato';
+import {
+  AvisosService,
+  ConsolaStore,
+  ControlCaosComponent,
+  EtiquetaPipe,
+  HaceCuantoPipe,
+  IconoComponent,
+  MENU_CONSOLA,
+  SesionStore,
+  TemaService,
+  TrazaService,
+} from '@aquadam/consola';
 import { environment } from '../../environments/environment';
-import { ControlCaosComponent } from './control-caos.component';
-
-interface Entrada {
-  ruta: string;
-  texto: string;
-  icono: string;
-  permiso: Permiso;
-  req: string;
-}
-
-const MENU: Entrada[] = [
-  { ruta: '/consola/tablero', texto: 'Tablero', icono: 'tablero', permiso: 'TABLERO_VER', req: 'RF-12' },
-  { ruta: '/consola/embalses', texto: 'Embalses y sensores', icono: 'presa', permiso: 'LECTURAS_VER', req: 'RF-11' },
-  { ruta: '/consola/compuertas', texto: 'Compuertas', icono: 'compuerta', permiso: 'LECTURAS_VER', req: 'RF-06' },
-  { ruta: '/consola/maniobras', texto: 'Maniobras', icono: 'maniobra', permiso: 'TABLERO_VER', req: 'RF-06 RF-11' },
-  { ruta: '/consola/simulacion', texto: 'Simulación de caudales', icono: 'ola', permiso: 'MANIOBRA_SIMULAR', req: 'RF-04' },
-  { ruta: '/consola/alertas', texto: 'Alertas y evacuación', icono: 'alerta', permiso: 'ALERTA_VER', req: 'RF-13' },
-  { ruta: '/consola/indicadores', texto: 'Indicadores', icono: 'indicadores', permiso: 'INDICADORES_VER', req: 'RF-12' },
-  { ruta: '/consola/usuarios', texto: 'Usuarios', icono: 'usuarios', permiso: 'USUARIOS_GESTIONAR', req: 'RF-03' },
-  { ruta: '/consola/auditoria', texto: 'Auditoría', icono: 'auditoria', permiso: 'AUDITORIA_VER', req: 'RF-10' },
-];
 
 /**
  * Marco de la consola: barra de alarmas SIEMPRE visible arriba (lo más grave primero),
@@ -43,12 +26,12 @@ const MENU: Entrada[] = [
   template: `
     <a class="saltar" href="#principal">Saltar al contenido</a>
     <div class="marco" [class.rail-abierto]="menuAbierto()">
-      <aside class="rail" aria-label="Navegación principal">
+      <aside class="rail">
         <div class="marca">
           <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--accion)"/><path d="M7 24h18M10 24V11l6-3v16M16 14h7" stroke="var(--panel)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>AquaDam<small>Control</small></span>
         </div>
-        <nav>
+        <nav aria-label="Navegación principal">
           @for (e of menu(); track e.ruta) {
             <a [routerLink]="e.ruta" routerLinkActive="activo" [attr.data-req]="e.req" (click)="menuAbierto.set(false)">
               <aq-icono [nombre]="e.icono" /><span>{{ e.texto }}</span>
@@ -186,8 +169,8 @@ export class ShellComponent {
   protected readonly menuAbierto = signal(false);
   protected readonly verAlarmas = signal(false);
 
-  protected readonly menu = computed(() => MENU.filter((e) => this.sesion.tiene(e.permiso)));
-  protected readonly alarmaPrincipal = computed(() => this.consola.alarmas()[0] ?? null);
+  protected readonly menu = computed(() => MENU_CONSOLA.filter((e) => this.sesion.tiene(e.permiso)));
+  protected readonly alarmaPrincipal = computed(() => this.consola.alarmas().at(0) ?? null);
   protected readonly textoConexion = computed(() =>
     ({ CONECTADO: 'En vivo', RECONECTANDO: 'Reconectando…', DESCONECTADO: 'Sin conexión en vivo' })[this.consola.conexion()],
   );

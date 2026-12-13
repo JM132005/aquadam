@@ -1,0 +1,54 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   AquaDam móvil · sistema visual
+   Es EL MISMO de la web (ADR-09): los tokens, el tema noche y las clases vienen de la consola compartida.
+   Aquí solo se conectan los colores de Ionic a esos tokens y se ajusta lo propio del teléfono.
+   ───────────────────────────────────────────────────────────────────────────── */
+@use '../../../packages/consola/src/estilos/consola';
+
+/* Ionic toma los colores del mismo sistema: sin azul de marca ni gradientes. Se declaran en el mismo
+   elemento que [data-theme] (html), así cambian solos al pasar a turno noche. */
+:root,
+[data-theme='dia'],
+[data-theme='noche'] {
+  --ion-font-family: var(--fuente);
+  --ion-background-color: var(--planta);
+  --ion-text-color: var(--tinta);
+  --ion-toolbar-background: var(--panel);
+  --ion-toolbar-color: var(--tinta);
+  --ion-toolbar-border-color: var(--linea);
+  --ion-item-background: var(--panel);
+  --ion-border-color: var(--linea);
+  --ion-color-primary: var(--accion);
+  --ion-color-primary-contrast: var(--accion-tinta);
+  --ion-color-danger: var(--critico);
+  --ion-color-danger-rgb: 220, 60, 61;
+  --ion-backdrop-color: #141c1e;
+}
+:root,
+[data-theme='dia'] {
+  --ion-color-primary-rgb: 47, 94, 115;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #29536a;
+  --ion-color-primary-tint: #447083;
+}
+[data-theme='noche'] {
+  --ion-color-primary-rgb: 127, 177, 199;
+  --ion-color-primary-contrast-rgb: 15, 26, 30;
+  --ion-color-primary-shade: #7099af;
+  --ion-color-primary-tint: #8cb9cd;
+}
+
+/* Teléfono: objetivos táctiles de 44 px y 16 px en los campos (evita el zoom automático del navegador). */
+.btn {
+  min-height: 44px;
+}
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+ion-menu ion-content,
+ion-menu ion-footer {
+  --background: var(--panel);
+}
