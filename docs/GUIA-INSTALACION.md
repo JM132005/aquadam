@@ -137,6 +137,28 @@ Límites conocidos (probado: web contra un servidor distinto, validación de la 
 - La app móvil no se ve afectada por esa cookie, pero hasta el incremento M2 la API no entrega el token de renovación al teléfono: la sesión dura lo que el token de acceso.
 - El repositorio no contiene firmware de microcontrolador; el «firmware» es `apps/simulator` (sensores y actuador). Un firmware real usaría la misma `API_URL`.
 
+## 2.4 Arrancar el servidor y entrar desde web y móvil
+
+Un solo comando enciende todo y da **una dirección** para la web y la app, con la misma forma que tendrá en AWS (`/` = web, `/api` y `/socket.io` = API). Como web y API comparten origen, la cookie de la web funciona y no hay CORS.
+
+**Necesita:** Docker Desktop (encendido) y cloudflared (`winget install --id Cloudflare.cloudflared -e`; luego cierre y abra la terminal). Si falta alguno, el comando lo dice y no hace nada más.
+
+```powershell
+pnpm servidor
+```
+
+Qué hace, en orden: compila la web → levanta con Docker Compose (`infra/compose.servidor.yml`) nginx + API + PostgreSQL/PostGIS + simulador, crea la base y los usuarios demo → espera a `/health/ready` → abre el túnel de cloudflared → muestra la dirección `https://xxxx.trycloudflare.com` grande con un QR y la guarda en `.servidor-url`. La primera vez construye imágenes (varios minutos); después tarda menos de un minuto.
+
+- **Web:** abra esa dirección en el navegador e inicie sesión (por ejemplo `mvera@aquadam.local`; la clave es `SEED_PASSWORD` de `.servidor.env`, por defecto la de la sección 3.4).
+- **App móvil:** en la app, *Acceso del personal → Servidor* → pegue la dirección → **Probar conexión** (debe decir «Conectado») → **Guardar y recargar** → inicie sesión. No hace falta cable USB ni recompilar.
+- **Detener:** Ctrl+C (baja todo de forma ordenada y borra `.servidor-url`; los datos se conservan). `--limpiar` borra también la base; `--sin-web` no recompila la web; `--sin-tunel` deja el servidor solo en `http://localhost:8080`.
+- **Registros:** en `reports/servidor/` (`servicios.log`, `cloudflared.log`, `compose-up.log`), no en pantalla.
+- **Sesión de 1 hora:** `JWT_ACCESS_TTL_SECONDS=3600` en `.servidor.env` (máximo permitido; pruebas). El teléfono además renueva su sesión solo (A1).
+- **Secretos:** `.servidor.env` se crea una vez con claves aleatorias y está ignorado por git. Para empezar de cero, bórrelo y use `--limpiar`.
+- La dirección del túnel **cambia en cada arranque** y es pública mientras dure: úselo solo con datos de prueba.
+
+**Si el teléfono dice «No hay conexión con el servidor»:** pulse *Probar conexión*. «No se encontró el servidor» = dirección mal escrita, servidor apagado o sin Internet. «El servidor rechazó la app (CORS)» = el origen `https://localhost` de la app no está en `WEB_ORIGIN` (ya lo está en este servidor; en la API de la sección 3 hay que agregarlo y reiniciarla, porque el modo watch no vuelve a leer el `.env`). «La app solo se conecta por https» = use la dirección del túnel y no `http://IP`.
+
 ## 3. Modo completo: base de datos + API + simulador + web
 
 ### 3.1 Instalar PostGIS (una sola vez)
