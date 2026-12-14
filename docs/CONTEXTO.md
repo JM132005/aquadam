@@ -1,0 +1,51 @@
+# Contexto del proyecto AQUADAM
+
+**AQUADAM** = **A**nalysis and **Q**uantification of **U**pstream **A**lerts for **D**ischarge **A**nd **M**onitoring.
+Monitoreo de represas, maniobra segura de compuertas (dos ingenieros, simulación previa) y alerta temprana aguas abajo.
+Se actualiza al cerrar cada tarea. Última actualización: 2026-12-13 (`feature/RNF-10-servidor-configurable`).
+
+## Versiones con tag (las crea solo el responsable)
+
+| Tag | Commit | Línea base | Contenido |
+|---|---|---|---|
+| v0.1.0 | 01964b8 | LB-0 | Estructura, contratos, núcleo crítico de la API y web; sistema completo 10/10 con PostgreSQL real |
+| v0.2.0 | 2aa97dd | Beta | Consola compartida (ADR-09), app móvil M1 en Ionic y APK de depuración 0.2.0 (modo demo) |
+| v1.0.0 | — | LB-1 | Web + móvil + API completas, todos los requisitos críticos `TRAZADO` (plan en `docs/07-scm/inventario-ci.md`) |
+
+## Estado por bloque
+
+| Bloque | Estado | Evidencia |
+|---|---|---|
+| API (hexagonal, 15 tablas) y dominio | Hecho. Dominio 71/71, compila | `apps/api/reports/junit-dominio.xml` |
+| Sistema completo (BD real + API + simulador) | Hecho, 10/10 | `docs/evidencias/sistema-completo/v0.1.0.md` |
+| Web (consola) | Hecho. Unitarias 9/9, e2e 25/25 | `docs/evidencias/e2e/<versión>/` |
+| M0 · Consola compartida `packages/consola` | Hecho | `pnpm arch:check` (4 árboles) |
+| M1 · App móvil con toda la consola | Hecho. Unitarias 14/14, e2e Pixel 7 4/4 | `docs/evidencias/e2e-movil/v0.2.0/` |
+| Android / APK 0.2.0 | Compila; **no probado en teléfono/emulador** (el emulador no arrancó) | `docs/evidencias/apk/v0.2.0/` (SHA-256) |
+| Mapa de sitios (RF-11/RF-12): presas con semáforo P1, ventanita, filtro, lista, en vivo, «Mi ubicación» | Hecho (TC-997..1002) | `features/mapa/`, `shared/mapa-sitios.ts` |
+| M2 · API A1 (refresh con `X-Cliente: movil`) | **A1 hecho** (TC-994..996); pendiente A2–A4 (registro, suscripciones, FCM) | — |
+| M3 reportes ciudadanos · M4 operador y cola sin conexión · M5 push | Pendientes | `docs/10-movil/plan-app-movil.md` §6 |
+| Monitor de disponibilidad (RNF-04, RNF-05) | Pendiente: `/health/ready` cada 30 s, leer `estado` y `dependencias`, API y canal remoto por separado (ADR-07) | — |
+| Aviso al operador en tiempo real (RF-13, RN-14) | Se publica y se reenvía por socket; falta verificarlo con un cliente (M5) | — |
+| Matriz de trazabilidad | 10 huecos, todos de fases futuras | `pnpm trace:matrix` |
+
+Fuera de alcance hasta después de LB-1: MFA (RFC-001) y apertura de emergencia al 80 % (REQ-C02).
+
+## Dónde está cada cosa
+
+- Requisitos e IDs: `docs/01-requisitos/catalogo-requisitos.md` · Arquitectura y ADR-01…09: `docs/00-arquitectura/arquitectura.md`
+- Plan móvil e incrementos M0–M5: `docs/10-movil/plan-app-movil.md` · Líneas base y CI: `docs/07-scm/inventario-ci.md`
+- Instalación, pruebas y problemas frecuentes: `docs/GUIA-INSTALACION.md` (APK: sección 2.2)
+- Consola: `packages/consola/src` — `core/ports.ts` (puertos), `infrastructure/{http,mock}` (adaptadores), `rutas.ts` (`rutasConsola`, `rutasPublicas`, `MENU_CONSOLA`), `estilos/consola.scss` (tokens y tema noche)
+- Reglas de arquitectura: `.dependency-cruiser.cjs` (`consola-*`, `web-marco-delgado`, `movil-*`; excepción documentada: páginas que importan `hidraulica.ts`)
+- E2E: `tests/e2e-web`, `tests/e2e-movil` · Verificación breve: `scripts/verificar-todo.mjs` (logs en `reports/verificar/`)
+- Skills del proyecto: `.claude/skills/{nueva-feature,evidencia-version,verificar-todo}` · Permisos: `.claude/settings.json`
+
+## Notas técnicas que evitan errores
+
+- El modo demo guarda el estado solo en memoria: en e2e, `entrar()` no recarga si ya está en `/acceso`.
+- En selecciones por defecto usar `lista.at(0) ?? null`, no `lista[0] ?? null` (oculta el `null` y provoca NG8107).
+- BD real: `01_estructura.sql` y `02_datos_referencia.sql` los ejecuta `postgres` (PostGIS); la API usa `aquadam` sin superusuario.
+- Pruebas reproducibles con BD real: simulador con `PROB_SIN_ACK=0` y `PROB_DESVIO=0`; fallos a propósito con `POST :4100/caos`.
+- La consola no lee ningún `environment`; los adaptadores http usan `inject(CONFIG_CONSOLA).apiUrl`.
+- El APK usa la configuración `demo`. Servidor configurable (RNF-10): `packages/consola/src/core/servidor.ts` (prioridad: guardado en Acceso > `config.json` > misma origen); APK con API real: `AQUADAM_SERVER_URL=… pnpm mobile:apk:api`; firmware/simulador: `API_URL`; CORS: `WEB_ORIGIN` con varios orígenes. Guía §2.3. Sin probar en emulador ni con `cloudflared`.

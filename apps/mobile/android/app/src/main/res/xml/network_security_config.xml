@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pruebas sin AWS (RNF-10): el emulador de Android llega al ordenador de desarrollo por http://10.0.2.2:3000.
+  Android 9+ bloquea HTTP en claro por defecto; aquí se permite SOLO para esa dirección (y localhost).
+  Todo lo demás (túnel de Cloudflare, AWS) debe ser HTTPS. Al pasar a AWS este archivo puede quedarse tal cual.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

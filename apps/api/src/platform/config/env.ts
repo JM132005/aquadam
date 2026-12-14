@@ -4,11 +4,15 @@
  * (sin imprimir su valor).
  */
 import { z } from 'zod';
+import { esOrigenValida, origenesPermitidos } from './origenes';
 
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'evaluation', 'production']).default('development'),
   API_PORT: z.coerce.number().int().default(3000),
-  WEB_ORIGIN: z.string().url(),
+  // Uno o varios orígenes separados por coma (web local, app Capacitor, túnel…). Ver origenes.ts.
+  WEB_ORIGIN: z
+    .string()
+    .refine((v) => origenesPermitidos(v).length > 0 && origenesPermitidos(v).every(esOrigenValida), 'WEB_ORIGIN debe ser uno o varios orígenes http(s) exactos separados por coma, p. ej. http://localhost:4200,https://localhost'),
   DATABASE_URL: z.string().startsWith('postgresql://'),
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET debe tener al menos 32 caracteres'),
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),

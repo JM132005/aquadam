@@ -3,6 +3,7 @@
  * Las páginas se cargan por las rutas (`rutasConsola`, `rutasPublicas`), no se importan una por una.
  */
 export * from './core/config';
+export * from './core/servidor';
 export * from './core/ports';
 export * from './core/errores';
 export { SesionStore } from './core/sesion.store';
@@ -18,3 +19,4 @@ export { IconoComponent } from './shared/ui/icono.component';
 export { EstadoComponent } from './shared/ui/estado.component';
 export { EtiquetaPipe, HaceCuantoPipe, NumPipe, ETIQUETAS } from './shared/formato';
 export { rutasConsola, rutasPublicas, inicioSegunRol, MENU_CONSOLA, type EntradaMenu } from './rutas';
+export { OrigenDatosComponent } from './shared/ui/origen-datos.component';

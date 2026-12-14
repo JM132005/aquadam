@@ -2,7 +2,7 @@ import { HttpClient, type HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { SesionDto } from '@aquadam/contracts';
-import { AuthPort, CONFIG_CONSOLA, ErrorApp } from '@aquadam/consola';
+import { AuthPort, CONFIG_CONSOLA, ErrorApp, esUrlDeApi } from '@aquadam/consola';
 import { AlmacenSeguroPort } from '../../core/dispositivo.ports';
 
 /** Clave del refresh token en el almacenamiento seguro del teléfono. */
@@ -18,7 +18,7 @@ type SesionMovilDto = SesionDto & { refreshToken?: string };
  *  - Rota: cada renovación guarda el refresh nuevo.
  *  - Si la API lo rechaza, se borra: un token rechazado no se reintenta.
  *  - Cerrar sesión borra el refresh del teléfono aunque la API no responda.
- * Mientras la API no implemente A1 (M2) no llega refresh: la sesión dura lo que el access token.
+ * La API entrega el refresh en el cuerpo cuando la petición trae `X-Cliente: movil` (A1, RNF-09): la sesión se renueva sola.
  */
 @Injectable()
 export class HttpAuthMovilAdapter extends AuthPort {
@@ -56,6 +56,6 @@ export class HttpAuthMovilAdapter extends AuthPort {
   }
 }
 
-/** El teléfono se identifica ante la API para recibir el refresh en el cuerpo (A1). */
+/** El teléfono se identifica ante la API para recibir el refresh en el cuerpo (A1). Sirve con URL relativa o absoluta (RNF-10). */
 export const clienteMovilInterceptor: HttpInterceptorFn = (req, next) =>
-  req.url.startsWith('/api/') ? next(req.clone({ setHeaders: { 'X-Cliente': 'movil' } })) : next(req);
+  esUrlDeApi(req.url, inject(CONFIG_CONSOLA).apiUrl) ? next(req.clone({ setHeaders: { 'X-Cliente': 'movil' } })) : next(req);

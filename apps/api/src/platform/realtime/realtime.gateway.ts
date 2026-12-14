@@ -6,13 +6,14 @@ import type { EventoTiempoReal } from '@aquadam/contracts';
 import type { DomainEvent } from '../../shared-kernel/domain/domain-event';
 import { InMemoryEventBus } from '../events/in-memory-event-bus';
 import type { JwtPayload } from '../security/jwt-auth.guard';
+import { origenesPermitidos } from '../config/origenes';
 
 /**
  * Adaptador de ENTRADA/SALIDA en tiempo real para la consola web.
  * Escucha el bus de eventos de dominio y los traduce al contrato EventoTiempoReal.
  * Solo usuarios autenticados con TABLERO_VER reciben eventos (RNF-02).
  */
-@WebSocketGateway({ namespace: '/tiempo-real', cors: { origin: process.env.WEB_ORIGIN, credentials: true } })
+@WebSocketGateway({ namespace: '/tiempo-real', cors: { origin: origenesPermitidos(process.env.WEB_ORIGIN), credentials: true } })
 export class RealtimeGateway implements OnGatewayConnection, OnModuleInit {
   private readonly log = new Logger('Realtime');
   @WebSocketServer() server!: Server;

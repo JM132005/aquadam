@@ -15,12 +15,25 @@ import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { escenario } from './escenario.mjs';
 import { caudalCompuerta, pasoEmbalse, pasoFallos, rng } from './modelo.mjs';
 
-const API_URL = process.env.API_URL ?? 'http://localhost:3000';
+// URL del servidor (RNF-10): se cambia SOLO con la variable API_URL, sin tocar código.
+//   local:    http://localhost:3000   ·   túnel: https://xxxx.trycloudflare.com   ·   AWS: https://api.midominio.com
+const API_URL = urlServidor(process.env.API_URL ?? 'http://localhost:3000');
 const INGEST_SECRET = requerido('INGEST_HMAC_SECRET');
 const ACTUATOR_SECRET = requerido('ACTUATOR_HMAC_SECRET');
 const PORT = Number(process.env.ACTUATOR_PORT ?? 4100);
 const INTERVAL_MS = Number(process.env.INTERVAL_MS ?? 5000);
 const OUT = new URL('../out/', import.meta.url);
+
+function urlServidor(valor) {
+  try {
+    const u = new URL(valor.trim());
+    if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) throw new Error('protocolo o credenciales no permitidos');
+    return u.origin;
+  } catch (e) {
+    console.error(`API_URL no es una URL http(s) válida (${e.message}). Ejemplo: https://api.ejemplo.com`);
+    process.exit(1);
+  }
+}
 
 function requerido(nombre) {
   const v = process.env[nombre];
@@ -181,6 +194,6 @@ const servidor = createServer((req, res) => {
   });
 });
 
-servidor.listen(PORT, () => console.log(`Actuador simulado escuchando en :${PORT} · aceleración x${escenario.aceleracion}`));
+servidor.listen(PORT, () => console.log(`Actuador simulado escuchando en :${PORT} · aceleración x${escenario.aceleracion} · servidor ${API_URL}`));
 setInterval(ciclo, INTERVAL_MS);
 void ciclo();

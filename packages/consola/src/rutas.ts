@@ -15,6 +15,7 @@ export const inicioSegunRol = () => (inject(SesionStore).tiene('TABLERO_VER') ? 
 export const rutasConsola: Routes = [
   { path: '', pathMatch: 'full', redirectTo: inicioSegunRol },
   { path: 'tablero', canActivate: [exigirPermiso('TABLERO_VER')], loadComponent: () => import('./features/tablero/tablero.page').then((m) => m.TableroPage), title: 'Tablero · AquaDam' },
+  { path: 'mapa', canActivate: [exigirPermiso('LECTURAS_VER')], loadComponent: () => import('./features/mapa/mapa.page').then((m) => m.MapaPage), title: 'Mapa de sitios · AquaDam' },
   { path: 'embalses', canActivate: [exigirPermiso('LECTURAS_VER')], loadComponent: () => import('./features/embalses/embalses.page').then((m) => m.EmbalsesPage), title: 'Embalses · AquaDam' },
   { path: 'embalses/:id', canActivate: [exigirPermiso('LECTURAS_VER')], loadComponent: () => import('./features/embalses/embalses.page').then((m) => m.EmbalsesPage), title: 'Embalses · AquaDam' },
   { path: 'compuertas', canActivate: [exigirPermiso('LECTURAS_VER')], loadComponent: () => import('./features/compuertas/compuertas.page').then((m) => m.CompuertasPage), title: 'Compuertas · AquaDam' },
@@ -47,6 +48,7 @@ export interface EntradaMenu {
 
 export const MENU_CONSOLA: readonly EntradaMenu[] = [
   { ruta: '/consola/tablero', texto: 'Tablero', icono: 'tablero', permiso: 'TABLERO_VER', req: 'RF-12' },
+  { ruta: '/consola/mapa', texto: 'Mapa de sitios', icono: 'mapa', permiso: 'LECTURAS_VER', req: 'RF-11 RF-12' },
   { ruta: '/consola/embalses', texto: 'Embalses y sensores', icono: 'presa', permiso: 'LECTURAS_VER', req: 'RF-11' },
   { ruta: '/consola/compuertas', texto: 'Compuertas', icono: 'compuerta', permiso: 'LECTURAS_VER', req: 'RF-06' },
   { ruta: '/consola/maniobras', texto: 'Maniobras', icono: 'maniobra', permiso: 'TABLERO_VER', req: 'RF-06 RF-11' },

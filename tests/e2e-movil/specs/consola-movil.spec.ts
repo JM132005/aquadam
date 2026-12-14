@@ -9,6 +9,7 @@ import { abrirMenu, entrar, escenario, evidencia, irA, salir, sinDesbordeHorizon
 /** Vistas del ingeniero hidrológico, en el orden del menú, con el título de cada una y su requisito. */
 const VISTAS_INGENIERO = [
   { menu: 'Tablero', titulo: 'Tablero de operación', req: 'RF-12' },
+  { menu: 'Mapa de sitios', titulo: 'Mapa de sitios', req: 'RF-11' },
   { menu: 'Embalses y sensores', titulo: 'Embalses y sensores', req: 'RF-11' },
   { menu: 'Compuertas', titulo: 'Compuertas', req: 'RF-06' },
   { menu: 'Maniobras', titulo: 'Maniobras', req: 'RF-11' },

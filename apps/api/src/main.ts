@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { env } from './platform/config/env';
+import { origenesPermitidos } from './platform/config/origenes';
 
 async function bootstrap() {
   const config = env(); // falla rápido si la configuración es inválida (14.4)
@@ -16,7 +17,7 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
   app.use(helmet());
   app.use(cookieParser());
-  app.enableCors({ origin: config.WEB_ORIGIN, credentials: true });
+  app.enableCors({ origin: origenesPermitidos(config.WEB_ORIGIN), credentials: true });
   app.enableShutdownHooks();
 
   if (config.NODE_ENV !== 'evaluation' && config.NODE_ENV !== 'production') {

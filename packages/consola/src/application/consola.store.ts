@@ -48,6 +48,12 @@ export class ConsolaStore {
     void this.refrescar();
     this.tiempoReal.eventos$.pipe(takeUntilDestroyed(destroy)).subscribe((e) => {
       this.ultimosEventos.update((l) => [e, ...l].slice(0, 60));
+      // El mapa y el tablero cambian al instante; el estado completo se consolida después con refrescar().
+      if (e.tipo === 'SEMAFORO') {
+        this.embalses.update((es) => es.map((x) => (x.embalse.id === e.embalseId ? { ...x, semaforo: e.actual, ultimaLectura: e.ts } : x)));
+      } else if (e.tipo === 'LECTURA' && e.calidad !== 'DESCARTADA') {
+        this.embalses.update((es) => es.map((x) => (x.embalse.id === e.embalseId ? { ...x, ultimaLectura: e.ts } : x)));
+      }
       if (e.tipo === 'COMPUERTA') {
         this.compuertas.update((cs) => cs.map((c) => (c.id === e.compuertaId ? { ...c, aperturaPct: e.aperturaPct, estado: e.estado } : c)));
       }

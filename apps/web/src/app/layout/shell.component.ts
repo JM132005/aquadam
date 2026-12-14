@@ -11,6 +11,7 @@ import {
   SesionStore,
   TemaService,
   TrazaService,
+  OrigenDatosComponent,
 } from '@aquadam/consola';
 import { environment } from '../../environments/environment';
 
@@ -21,7 +22,7 @@ import { environment } from '../../environments/environment';
 @Component({
   selector: 'aq-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconoComponent, EtiquetaPipe, HaceCuantoPipe, ControlCaosComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconoComponent, EtiquetaPipe, HaceCuantoPipe, ControlCaosComponent, OrigenDatosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="saltar" href="#principal">Saltar al contenido</a>
@@ -89,7 +90,7 @@ import { environment } from '../../environments/environment';
           </section>
         }
 
-        <main id="principal" tabindex="-1"><router-outlet /></main>
+        <main id="principal" tabindex="-1"><aq-origen-datos /><router-outlet /></main>
       </div>
     </div>
 

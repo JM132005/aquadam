@@ -1,12 +1,14 @@
 import { HttpErrorResponse, type HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
+import { CONFIG_CONSOLA } from './config';
+import { esUrlDeApi } from './servidor';
 import { SesionStore } from './sesion.store';
 import { ErrorApp } from './errores';
 
 /** Adjunta el access token (en memoria) y la cookie de refresh solo a la API propia. */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.url.startsWith('/api/')) return next(req);
+  if (!esUrlDeApi(req.url, inject(CONFIG_CONSOLA).apiUrl)) return next(req);
   const token = inject(SesionStore).token();
   return next(
     req.clone({
