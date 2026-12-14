@@ -1,5 +1,5 @@
 import type { ConfigConsola } from './config';
-import { CLAVE_SERVIDOR, configConServidor, esUrlDeApi, guardarServidor, normalizarServidor, probarServidor, resolverServidor, servidorGuardado } from './servidor';
+import { CLAVE_SERVIDOR, configConServidor, esUrlDeApi, guardarServidor, normalizarServidor, probarServidor, resolverServidor, servidorFijo, servidorGuardado } from './servidor';
 
 const BASE: ConfigConsola = { adaptadores: 'http', apiUrl: '/api/v1', tiempoRealUrl: '/tiempo-real', version: 't' };
 
@@ -67,6 +67,22 @@ describe('Servidor configurable (RNF-10)', () => {
         expect(await resolverServidor()).toBe('');
         globalThis.fetch = (async () => { throw new TypeError('sin red'); }) as typeof fetch;
         expect(await resolverServidor()).toBe('');
+      } finally {
+        globalThis.fetch = original;
+      }
+    });
+
+    it('[TC-1007][RNF-10] con servidorFijo en config.json manda ese servidor, ignora lo guardado y la app no ofrece cambiarlo', async () => {
+      const original = globalThis.fetch;
+      try {
+        guardarServidor('http://localhost:3000');
+        globalThis.fetch = (async () => new Response(JSON.stringify({ servidorUrl: 'https://fijo.trycloudflare.com', servidorFijo: true }))) as typeof fetch;
+        expect(await resolverServidor()).toBe('https://fijo.trycloudflare.com');
+        expect(servidorFijo()).toBeTrue();
+        // sin la marca, lo guardado manda y la app vuelve a ofrecer el cambio
+        globalThis.fetch = (async () => new Response(JSON.stringify({ servidorUrl: 'https://fijo.trycloudflare.com' }))) as typeof fetch;
+        expect(await resolverServidor()).toBe('http://localhost:3000');
+        expect(servidorFijo()).toBeFalse();
       } finally {
         globalThis.fetch = original;
       }

@@ -60,16 +60,28 @@ export function guardarServidor(valor: string, almacen: Pick<Storage, 'setItem' 
  * Nunca lanza: si falta `config.json` o está mal, se sigue con la misma origen.
  */
 export async function resolverServidor(rutaConfig = 'config.json'): Promise<string> {
-  const guardado = servidorGuardado();
-  if (guardado) return guardado;
+  fijo = false;
+  let config = null as { servidorUrl?: unknown; servidorFijo?: unknown } | null;
   try {
     const r = await fetch(rutaConfig, { cache: 'no-store' });
-    if (!r.ok) return '';
-    const json: unknown = await r.json();
-    return normalizarServidor((json as { servidorUrl?: unknown } | null)?.servidorUrl);
+    if (r.ok) config = (await r.json()) as { servidorUrl?: unknown; servidorFijo?: unknown } | null;
   } catch {
-    return '';
+    config = null;
   }
+  const deConfig = normalizarServidor(config?.servidorUrl);
+  // Servidor fijo (APK de pruebas): manda config.json, ignora lo guardado y la app no ofrece cambiarlo.
+  if (deConfig && config?.servidorFijo === true) {
+    fijo = true;
+    return deConfig;
+  }
+  return servidorGuardado() || deConfig;
+}
+
+let fijo = false;
+
+/** true si este paquete trae el servidor fijado (config.json con servidorFijo): no se ofrece cambiarlo. */
+export function servidorFijo(): boolean {
+  return fijo;
 }
 
 function almacenLocal(): Storage | null {
