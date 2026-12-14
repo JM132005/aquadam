@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import * as L from 'leaflet';
+import { capaBase } from '../mapa-base';
 import type { ZonaRiesgoDto } from '@aquadam/contracts';
 
 type Zona = Omit<ZonaRiesgoDto, 'suscritos'> & { suscritos?: number };
@@ -63,10 +64,7 @@ export class MapaZonasComponent {
   private asegurarMapa() {
     if (this.mapa) return;
     this.mapa = L.map(this.contenedor().nativeElement, { zoomControl: true, attributionControl: true }).setView([-1.6, -79.8], 10);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 17,
-      attribution: '© OpenStreetMap',
-    }).addTo(this.mapa);
+    capaBase().addTo(this.mapa);
   }
 
   private dibujar(zonas: Zona[], sel: string | null) {
