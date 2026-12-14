@@ -24,5 +24,7 @@ if (!existsSync(join(destino, '..'))) {
   console.error('No existe www/browser: ejecute primero ng build.');
   process.exit(1);
 }
-writeFileSync(destino, JSON.stringify({ servidorUrl }, null, 2) + '\n');
-console.log(servidorUrl ? `APK con servidor: ${servidorUrl}` : 'APK sin servidor fijo (se elige en la pantalla de acceso o usa el modo demo).');
+// Con servidor indicado, el APK queda FIJO a él (sin pantalla para cambiarlo), salvo AQUADAM_SERVER_ELEGIBLE=1.
+const servidorFijo = !!servidorUrl && process.env.AQUADAM_SERVER_ELEGIBLE !== '1';
+writeFileSync(destino, JSON.stringify(servidorFijo ? { servidorUrl, servidorFijo } : { servidorUrl }, null, 2) + '\n');
+console.log(servidorUrl ? `APK con servidor${servidorFijo ? ' FIJO' : ''}: ${servidorUrl}` : 'APK sin servidor fijo (se elige en la pantalla de acceso o usa el modo demo).');

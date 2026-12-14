@@ -7,7 +7,7 @@ import { comoErrorApp } from '../../core/errores';
 import { ReqDirective } from '../../core/traza';
 import { errorDe, validarFormulario } from '../../shared/zod-form';
 import { CONFIG_CONSOLA, DATOS_DEMO_ACCESO } from '../../core/config';
-import { guardarServidor, normalizarServidor, probarServidor, servidorGuardado, type ResultadoPrueba } from '../../core/servidor';
+import { guardarServidor, normalizarServidor, probarServidor, servidorFijo, servidorGuardado, type ResultadoPrueba } from '../../core/servidor';
 import { EtiquetaPipe } from '../../shared/formato';
 
 /** Inicio de sesión (RF-01). Mensaje único para credenciales inválidas: no revela si el correo existe. */
@@ -37,7 +37,7 @@ import { EtiquetaPipe } from '../../shared/formato';
           <button class="btn btn-primario ancho" type="submit" [disabled]="enviando()">{{ enviando() ? 'Verificando…' : 'Iniciar sesión' }}</button>
         </form>
         <a routerLink="/" class="volver">Ver el estado público de los embalses</a>
-        @if (!esMock) {
+        @if (!esMock && !servidorFijado) {
           <details class="servidor" appReq="RNF-10" [open]="servidorAbierto()">
             <summary>Servidor: <code>{{ servidorActual }}</code></summary>
             <p class="ayuda">Dirección del servidor de AquaDam (por ejemplo la de un túnel de pruebas o la de AWS). Déjela vacía para usar la predeterminada.</p>
@@ -97,6 +97,7 @@ export class LoginPage {
   protected readonly motivo = this.ruta.snapshot.queryParamMap.get('motivo');
   // Solo en modo demostración existe este dato (lo provee proveerConsola con adaptadores 'mock').
   private readonly demo = inject(DATOS_DEMO_ACCESO, { optional: true });
+  protected readonly servidorFijado = servidorFijo();
   protected readonly esMock = this.demo !== null;
   protected readonly usuarios = this.demo?.usuarios ?? [];
   protected readonly clave = this.demo?.clave ?? '';
