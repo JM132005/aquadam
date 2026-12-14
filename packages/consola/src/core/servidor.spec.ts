@@ -1,5 +1,5 @@
 import type { ConfigConsola } from './config';
-import { CLAVE_SERVIDOR, configConServidor, esUrlDeApi, guardarServidor, normalizarServidor, resolverServidor, servidorGuardado } from './servidor';
+import { CLAVE_SERVIDOR, configConServidor, esUrlDeApi, guardarServidor, normalizarServidor, probarServidor, resolverServidor, servidorGuardado } from './servidor';
 
 const BASE: ConfigConsola = { adaptadores: 'http', apiUrl: '/api/v1', tiempoRealUrl: '/tiempo-real', version: 't' };
 
@@ -71,5 +71,34 @@ describe('Servidor configurable (RNF-10)', () => {
         globalThis.fetch = original;
       }
     });
+  });
+});
+
+describe('probar conexión (RNF-10)', () => {
+  const resp = (cuerpo: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(cuerpo), { status }));
+  const entorno = (f: (url: string, init?: RequestInit) => Promise<Response>, protocolo = 'https:') => ({ fetch: f as typeof fetch, protocolo });
+
+  it('[TC-1003][RNF-10] un servidor AquaDam sano responde «Conectado»', async () => {
+    const r = await probarServidor('https://x.trycloudflare.com/', entorno(() => resp({ estado: 'OK' })));
+    expect(r.estado).toBe('CONECTADO');
+  });
+
+  it('[TC-1004][RNF-10] si /health/ready dice DEGRADADO (503) se avisa, pero se puede entrar', async () => {
+    const r = await probarServidor('https://x.com', entorno(() => resp({ estado: 'DEGRADADO' }, 503)));
+    expect(r.estado).toBe('DEGRADADO');
+  });
+
+  it('[TC-1005][RNF-10] distingue CORS (la petición no-cors llega) de «no se encontró» (tampoco llega)', async () => {
+    const soloNoCors = (_u: string, init?: RequestInit) => (init?.mode === 'no-cors' ? Promise.resolve(new Response(null)) : Promise.reject(new TypeError('Failed to fetch')));
+    expect((await probarServidor('https://x.com', entorno(soloNoCors))).estado).toBe('CORS');
+    expect((await probarServidor('https://x.com', entorno(() => Promise.reject(new TypeError('x'))))).estado).toBe('SIN_SERVIDOR');
+  });
+
+  it('[TC-1006][RNF-10] desde la app (https) rechaza http:// salvo localhost y 10.0.2.2, y avisa si no es AquaDam', async () => {
+    const nunca = () => { throw new Error('no debía llamarse'); };
+    expect((await probarServidor('http://192.168.1.5:3000', entorno(nunca))).estado).toBe('INSEGURO');
+    expect((await probarServidor('http://localhost:3000', entorno(() => resp({ estado: 'OK' })))).estado).toBe('CONECTADO');
+    expect((await probarServidor('https://x.com', entorno(() => resp({ hola: 1 })))).estado).toBe('ERROR');
+    expect((await probarServidor('no es url', entorno(nunca))).estado).toBe('ERROR');
   });
 });

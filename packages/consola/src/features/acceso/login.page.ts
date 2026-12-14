@@ -7,7 +7,7 @@ import { comoErrorApp } from '../../core/errores';
 import { ReqDirective } from '../../core/traza';
 import { errorDe, validarFormulario } from '../../shared/zod-form';
 import { CONFIG_CONSOLA, DATOS_DEMO_ACCESO } from '../../core/config';
-import { guardarServidor, normalizarServidor, servidorGuardado } from '../../core/servidor';
+import { guardarServidor, normalizarServidor, probarServidor, servidorGuardado, type ResultadoPrueba } from '../../core/servidor';
 import { EtiquetaPipe } from '../../shared/formato';
 
 /** Inicio de sesión (RF-01). Mensaje único para credenciales inválidas: no revela si el correo existe. */
@@ -45,9 +45,11 @@ import { EtiquetaPipe } from '../../shared/formato';
             <input id="servidor" type="url" inputmode="url" placeholder="https://servidor.ejemplo.com" autocomplete="off" [value]="servidorEditado()" (input)="servidorEditado.set($any($event.target).value)" />
             @if (servidorInvalido()) { <span class="error">Escriba una dirección http:// o https:// válida, sin usuario ni clave.</span> }
             <div class="acciones">
+              <button class="btn" type="button" [disabled]="probando()" (click)="probarConexion()" data-testid="probar-conexion">{{ probando() ? 'Probando…' : 'Probar conexión' }}</button>
               <button class="btn" type="button" (click)="guardarServidor()">Guardar y recargar</button>
               @if (servidorGuardadoPrevio) { <button class="btn btn-texto" type="button" (click)="restablecerServidor()">Usar la predeterminada</button> }
             </div>
+            @if (prueba(); as p) { <p class="prueba" [class.mala]="p.estado !== 'CONECTADO' && p.estado !== 'DEGRADADO'" role="status" data-testid="resultado-prueba" [attr.data-estado]="p.estado">{{ p.mensaje }}</p> }
           </details>
         }
       </section>
@@ -77,6 +79,8 @@ import { EtiquetaPipe } from '../../shared/formato';
     .servidor summary { cursor:pointer; color:var(--tinta-2); overflow-wrap:anywhere; }
     .servidor .ayuda { color:var(--tinta-3); }
     .servidor input { width:100%; }
+    .servidor .prueba { margin-top:10px; padding:8px 10px; border:1px solid var(--linea); border-radius:var(--radio); }
+    .servidor .prueba.mala { border-color:var(--critico); }
     .servidor .acciones { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
     .volver { display:block; margin-top:16px; font-size:var(--t-sm); }
     .demo { width:min(320px, 100%); font-size:var(--t-sm); background:var(--panel); border:1px dashed var(--linea); border-radius:var(--radio); padding:16px; }
@@ -102,6 +106,8 @@ export class LoginPage {
   protected readonly servidorActual = this.config.apiUrl.replace(/\/api\/v1$/, '') || 'misma dirección que esta página';
   protected readonly servidorEditado = signal(this.servidorGuardadoPrevio);
   protected readonly servidorInvalido = signal(false);
+  protected readonly probando = signal(false);
+  protected readonly prueba = signal<ResultadoPrueba | null>(null);
   protected readonly servidorAbierto = signal(!!this.motivo || !!this.servidorGuardadoPrevio);
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -109,6 +115,15 @@ export class LoginPage {
 
   protected err(c: string) {
     return errorDe(this.form.get(c));
+  }
+
+  /** Prueba la dirección escrita (o, si está vacía, la que usa la app ahora) sin guardarla. */
+  protected async probarConexion() {
+    this.probando.set(true);
+    this.prueba.set(null);
+    const texto = this.servidorEditado().trim();
+    this.prueba.set(await probarServidor(texto || (this.config.apiUrl.startsWith('http') ? this.servidorActual : location.origin)));
+    this.probando.set(false);
   }
 
   protected guardarServidor() {
