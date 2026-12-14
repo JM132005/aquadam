@@ -7,6 +7,7 @@ import { AvisosService } from '../../core/avisos.service';
 import { ReqDirective } from '../../core/traza';
 import { ETIQUETAS, haceCuanto, num } from '../../shared/formato';
 import { IconoComponent } from '../../shared/ui/icono.component';
+import { capaBase } from '../../shared/mapa-base';
 import { COLOR_SEMAFORO, aLatLng, estadoMapa, filtrarPorEstado, type EstadoMapa, type LatLng } from '../../shared/mapa-sitios';
 
 interface Sitio {
@@ -178,7 +179,7 @@ export class MapaPage {
     if (this.mapa) return;
     const el = this.contenedor().nativeElement;
     this.mapa = L.map(el, { zoomControl: true, attributionControl: true }).setView([-1.7, -79.7], 9);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenStreetMap' })
+    capaBase()
       .on('tileerror', () => this.sinFondo.set(true))
       .on('tileload', () => this.sinFondo.set(false))
       .addTo(this.mapa);
