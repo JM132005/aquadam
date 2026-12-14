@@ -1,0 +1,18 @@
+# Contexto de construcción de Docker: nada de dependencias, compilados, secretos ni pruebas pesadas.
+**/node_modules
+**/dist
+**/www
+**/.angular
+**/.turbo
+**/coverage
+.git
+**/.env
+**/.env.*
+!**/.env.example
+.servidor.env
+.servidor-url
+apps/mobile/android
+docs/evidencias
+reports
+test-results
+tests

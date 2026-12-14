@@ -79,3 +79,46 @@ function almacenLocal(): Storage | null {
     return null;
   }
 }
+
+export type ResultadoPrueba = { estado: 'CONECTADO' | 'DEGRADADO' | 'SIN_SERVIDOR' | 'CORS' | 'INSEGURO' | 'ERROR'; mensaje: string };
+
+interface EntornoPrueba {
+  fetch: typeof fetch;
+  /** Protocolo de la página (la app Android corre en https://localhost). */
+  protocolo: string;
+}
+
+const HOSTS_HTTP_PERMITIDOS = new Set(['localhost', '127.0.0.1', '10.0.2.2']);
+
+/**
+ * Prueba la dirección del servidor con GET /health/ready y dice, en una frase, qué pasó y qué hacer (RNF-10).
+ * Distingue «no se encontró» de «lo rechazó la app (CORS)»: si la petición normal falla pero una `no-cors`
+ * llega, el servidor existe y es el navegador quien bloquea la respuesta.
+ * Nunca lanza.
+ */
+export async function probarServidor(valor: string, entorno: EntornoPrueba = { fetch: (...a) => fetch(...a), protocolo: globalThis.location?.protocol ?? 'https:' }): Promise<ResultadoPrueba> {
+  const base = normalizarServidor(valor);
+  if (!base) return { estado: 'ERROR', mensaje: 'La dirección no es válida. Escriba una dirección http:// o https:// completa, por ejemplo https://servidor.ejemplo.com.' };
+  const url = new URL(base);
+  if (entorno.protocolo === 'https:' && url.protocol === 'http:' && !HOSTS_HTTP_PERMITIDOS.has(url.hostname)) {
+    return { estado: 'INSEGURO', mensaje: 'La app solo se conecta por https (salvo a este mismo equipo). Use la dirección https:// del túnel o del servidor.' };
+  }
+  const destino = `${base}/health/ready`;
+  const limite = (ms: number) => AbortSignal.timeout(ms);
+  try {
+    const r = await entorno.fetch(destino, { cache: 'no-store', signal: limite(8000) });
+    const cuerpo = (await r.json().catch(() => null)) as { estado?: string } | null;
+    if (!cuerpo || typeof cuerpo.estado !== 'string') {
+      return { estado: 'ERROR', mensaje: 'Esa dirección responde, pero no es un servidor de AquaDam. Revise que sea la dirección correcta.' };
+    }
+    if (r.ok) return { estado: 'CONECTADO', mensaje: 'Conectado. El servidor de AquaDam responde con normalidad.' };
+    return { estado: 'DEGRADADO', mensaje: `Conectado, pero el servidor avisa de un servicio con problemas (${cuerpo.estado.toLowerCase()}). Puede iniciar sesión; avise al administrador.` };
+  } catch {
+    try {
+      await entorno.fetch(destino, { mode: 'no-cors', cache: 'no-store', signal: limite(8000) });
+      return { estado: 'CORS', mensaje: 'El servidor rechazó la app (CORS): existe, pero no permite este origen. Quien administra el servidor debe agregar el origen de la app a WEB_ORIGIN y reiniciarlo.' };
+    } catch {
+      return { estado: 'SIN_SERVIDOR', mensaje: 'No se encontró el servidor. Revise la dirección, que el servidor esté encendido y que el teléfono tenga Internet (o el cable USB, si usa localhost).' };
+    }
+  }
+}

@@ -35,3 +35,8 @@ keystore.properties
 # Claude Code: archivos personales
 .claude/settings.local.json
 .claude/launch.json
+
+# Servidor de pruebas (pnpm servidor)
+.servidor.env
+.servidor-url
+reports/servidor/
