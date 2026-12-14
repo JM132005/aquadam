@@ -26,6 +26,7 @@ import {
   SesionStore,
   TemaService,
   TrazaService,
+  OrigenDatosComponent,
 } from '@aquadam/consola';
 
 /**
@@ -39,7 +40,7 @@ import {
   selector: 'aqm-shell-movil',
   standalone: true,
   imports: [
-    RouterOutlet, RouterLink, RouterLinkActive, IconoComponent, EtiquetaPipe, HaceCuantoPipe, ControlCaosComponent,
+    RouterOutlet, RouterLink, RouterLinkActive, IconoComponent, EtiquetaPipe, HaceCuantoPipe, ControlCaosComponent, OrigenDatosComponent,
     IonMenu, IonHeader, IonToolbar, IonTitle, IonContent, IonFooter, IonButtons, IonButton, IonMenuButton, IonMenuToggle,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,7 +126,7 @@ import {
       </ion-header>
 
       <ion-content>
-        <main class="area" tabindex="-1"><router-outlet /></main>
+        <main class="area" tabindex="-1"><aq-origen-datos /><router-outlet /></main>
       </ion-content>
     </div>
 
